@@ -153,14 +153,15 @@ USE_TZ = True
 
 
 # Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/5.1/howto/static-files/
-
 STATIC_URL = '/static/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles_build', 'static')
 STATICFILES_DIRS = []
 
-# WhiteNoise compressed static file serving
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+# WhiteNoise - only use CompressedManifest if staticfiles exist
+if os.path.isdir(os.path.join(BASE_DIR, 'staticfiles_build', 'static')):
+    STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+else:
+    STATICFILES_STORAGE = 'django.contrib.staticfiles.storage.StaticFilesStorage'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
@@ -189,6 +190,14 @@ else:
 ANALYTICS_CACHE_TTL = int(os.environ.get('ANALYTICS_CACHE_TTL', 300))
 
 # ── Logging ───────────────────────────────────────────────────────────────────
+# On Vercel, filesystem is read-only so we only use console logging
+_log_handlers = ['console']
+_log_dir = os.path.join(BASE_DIR, 'logs')
+
+# Only add file handler when running locally (logs dir exists and is writable)
+if os.path.isdir(_log_dir) and os.access(_log_dir, os.W_OK):
+    _log_handlers = ['console', 'email_file']
+
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
@@ -207,23 +216,20 @@ LOGGING = {
             'class':     'logging.StreamHandler',
             'formatter': 'verbose',
         },
-        # File handler for email failures – easy to monitor in production
         'email_file': {
             'class':       'logging.handlers.RotatingFileHandler',
             'filename':    os.path.join(BASE_DIR, 'logs', 'email.log'),
-            'maxBytes':    5 * 1024 * 1024,   # 5 MB
+            'maxBytes':    5 * 1024 * 1024,
             'backupCount': 3,
             'formatter':   'verbose',
         },
     },
     'loggers': {
-        # CineVerse email logger – all levels to both console and file
         'movies.email': {
-            'handlers':  ['console', 'email_file'],
+            'handlers':  _log_handlers,
             'level':     'DEBUG',
             'propagate': False,
         },
-        # General Django logger
         'django': {
             'handlers':  ['console'],
             'level':     'INFO',
