@@ -190,14 +190,7 @@ else:
 ANALYTICS_CACHE_TTL = int(os.environ.get('ANALYTICS_CACHE_TTL', 300))
 
 # ── Logging ───────────────────────────────────────────────────────────────────
-# On Vercel, filesystem is read-only so we only use console logging
-_log_handlers = ['console']
-_log_dir = os.path.join(BASE_DIR, 'logs')
-
-# Only add file handler when running locally (logs dir exists and is writable)
-if os.path.isdir(_log_dir) and os.access(_log_dir, os.W_OK):
-    _log_handlers = ['console', 'email_file']
-
+# Console-only logging (Vercel filesystem is read-only, no file handlers)
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
@@ -206,27 +199,16 @@ LOGGING = {
             'format': '[{asctime}] {levelname} {name} – {message}',
             'style':  '{',
         },
-        'simple': {
-            'format': '{levelname} {message}',
-            'style':  '{',
-        },
     },
     'handlers': {
         'console': {
             'class':     'logging.StreamHandler',
             'formatter': 'verbose',
         },
-        'email_file': {
-            'class':       'logging.handlers.RotatingFileHandler',
-            'filename':    os.path.join(BASE_DIR, 'logs', 'email.log'),
-            'maxBytes':    5 * 1024 * 1024,
-            'backupCount': 3,
-            'formatter':   'verbose',
-        },
     },
     'loggers': {
         'movies.email': {
-            'handlers':  _log_handlers,
+            'handlers':  ['console'],
             'level':     'DEBUG',
             'propagate': False,
         },
