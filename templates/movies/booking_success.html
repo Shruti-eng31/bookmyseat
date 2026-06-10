@@ -1,0 +1,480 @@
+{% extends "users/basic.html" %}
+{% block title %}Booking Confirmed – CineVerse{% endblock %}
+
+{% block extra_head %}
+<style>
+  .success-page {
+    min-height: calc(100vh - 64px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 16px;
+    background: linear-gradient(135deg, var(--bg) 0%, var(--bg3) 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .success-page::before {
+    content:'';
+    position:absolute;
+    top:-20%;left:-10%;
+    width:600px;height:600px;
+    background:radial-gradient(circle,rgba(40,167,69,0.12) 0%,transparent 70%);
+    border-radius:50%;
+    animation: successOrb 6s ease-in-out infinite alternate;
+  }
+  .success-page::after {
+    content:'';
+    position:absolute;
+    bottom:-20%;right:-10%;
+    width:400px;height:400px;
+    background:radial-gradient(circle,rgba(229,9,20,0.07) 0%,transparent 70%);
+    border-radius:50%;
+    animation: successOrb2 8s ease-in-out infinite alternate;
+  }
+  @keyframes successOrb  { to { transform: translate(40px,-30px) scale(1.15); } }
+  @keyframes successOrb2 { to { transform: translate(-30px,20px) scale(1.1); } }
+
+  /* Confetti canvas sits behind content */
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .success-card {
+    background: var(--card-bg);
+    border: 1px solid rgba(40,167,69,0.2);
+    border-radius: 28px;
+    padding: 48px 40px;
+    max-width: 540px;
+    width: 100%;
+    text-align: center;
+    box-shadow: var(--shadow), 0 0 80px rgba(40,167,69,0.12);
+    position: relative;
+    z-index: 1;
+    animation: popIn 0.6s cubic-bezier(.18,.89,.32,1.28) both;
+    backdrop-filter: blur(12px);
+  }
+  @keyframes popIn {
+    from { opacity:0; transform:scale(0.8) translateY(30px); }
+    to   { opacity:1; transform:scale(1)   translateY(0); }
+  }
+
+  /* Animated ring around icon */
+  .success-icon-wrap {
+    position: relative;
+    width: 100px;
+    height: 100px;
+    margin: 0 auto 24px;
+  }
+  .success-ring {
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    border: 2px solid rgba(40,167,69,0.3);
+    animation: ringExpand 2.5s ease-out infinite;
+  }
+  .success-ring:nth-child(2) { animation-delay: 0.8s; }
+  .success-ring:nth-child(3) { animation-delay: 1.6s; }
+  @keyframes ringExpand {
+    0%   { transform:scale(1);   opacity:0.6; }
+    100% { transform:scale(1.8); opacity:0; }
+  }
+  .success-icon-ring {
+    width: 100px;
+    height: 100px;
+    background: linear-gradient(135deg,#28a745,#20c997);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.6rem;
+    color: #fff;
+    box-shadow: 0 8px 40px rgba(40,167,69,0.5);
+    animation: iconPop 0.7s cubic-bezier(.16,1,.3,1) both 0.2s,
+               iconPulse 2.5s ease-in-out infinite 1s;
+    position: relative; z-index: 1;
+  }
+  @keyframes iconPop {
+    from { opacity:0; transform:scale(0.3) rotate(-45deg); }
+    to   { opacity:1; transform:scale(1)   rotate(0deg); }
+  }
+  @keyframes iconPulse {
+    0%,100% { box-shadow:0 8px 40px rgba(40,167,69,0.5); }
+    50%      { box-shadow:0 8px 60px rgba(40,167,69,0.8), 0 0 0 12px rgba(40,167,69,0.1); }
+  }
+
+  .success-title {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 2.6rem;
+    letter-spacing: 3px;
+    color: var(--text);
+    margin-bottom: 8px;
+    animation: fadeSlideUp 0.5s cubic-bezier(.16,1,.3,1) both 0.4s;
+    opacity: 0;
+  }
+  .success-subtitle {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    margin-bottom: 28px;
+    animation: fadeSlideUp 0.5s cubic-bezier(.16,1,.3,1) both 0.5s;
+    opacity: 0;
+  }
+  @keyframes fadeSlideUp {
+    from { opacity:0; transform:translateY(16px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  /* Animated ticket stub with perforated edge */
+  .ticket-stub {
+    background: linear-gradient(135deg, var(--bg2) 0%, var(--bg3) 100%);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 20px 20px 20px 26px;
+    margin-bottom: 12px;
+    text-align: left;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.35s cubic-bezier(.16,1,.3,1),
+                border-color 0.3s, box-shadow 0.35s;
+    animation: ticketSlide 0.5s cubic-bezier(.16,1,.3,1) both;
+  }
+  .ticket-stub:nth-child(1){ animation-delay:0.6s; }
+  .ticket-stub:nth-child(2){ animation-delay:0.72s; }
+  .ticket-stub:nth-child(3){ animation-delay:0.84s; }
+  @keyframes ticketSlide {
+    from { opacity:0; transform:translateX(-20px) scale(0.97); }
+    to   { opacity:1; transform:translateX(0) scale(1); }
+  }
+  .ticket-stub::before {
+    content:'';
+    position:absolute;
+    left:0;top:0;bottom:0;
+    width:5px;
+    background:linear-gradient(180deg,#28a745,#20c997);
+    border-radius:3px 0 0 3px;
+  }
+  /* Shimmer on hover */
+  .ticket-stub::after {
+    content:'';
+    position:absolute;
+    inset:0;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,0.04),transparent);
+    transform:translateX(-100%);
+    transition:transform 0.5s ease;
+  }
+  .ticket-stub:hover::after { transform:translateX(100%); }
+  .ticket-stub:hover {
+    transform: translateX(6px) scale(1.01);
+    border-color: rgba(40,167,69,0.35);
+    box-shadow: 0 8px 24px rgba(40,167,69,0.12);
+  }
+  .ticket-movie {
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ticket-movie i { color: var(--accent); }
+  .ticket-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .ticket-row i { color: #28a745; width: 14px; }
+  .seat-tag {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(40,167,69,0.12);
+    border: 1px solid rgba(40,167,69,0.25);
+    color: #28a745;
+    padding: 4px 12px;
+    border-radius: 50px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    gap: 6px;
+    animation: seatTagPop 0.4s cubic-bezier(.16,1,.3,1) both;
+  }
+  @keyframes seatTagPop {
+    from { transform:scale(0.5); opacity:0; }
+    to   { transform:scale(1);   opacity:1; }
+  }
+
+  /* Warning partial success */
+  .partial-warning {
+    background: rgba(245,166,35,0.1);
+    border: 1px solid rgba(245,166,35,0.25);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 0.82rem;
+    color: var(--accent2);
+    text-align: left;
+    margin-bottom: 20px;
+  }
+
+  .btn-goto-profile {
+    background: linear-gradient(135deg,#28a745,#20c997);
+    color: #fff;
+    border: none;
+    padding: 14px 36px;
+    border-radius: 14px;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.35s cubic-bezier(.16,1,.3,1);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 6px 24px rgba(40,167,69,0.35);
+    margin-top: 8px;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-goto-profile::before {
+    content:'';
+    position:absolute;inset:0;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent);
+    transform:translateX(-100%);
+    transition:transform 0.5s ease;
+  }
+  .btn-goto-profile:hover::before { transform:translateX(100%); }
+  .btn-goto-profile:hover {
+    color: #fff;
+    text-decoration: none;
+    transform: translateY(-3px) scale(1.03);
+    box-shadow: 0 12px 36px rgba(40,167,69,0.5);
+  }
+  .btn-more-movies {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--card-border);
+    padding: 13px 28px;
+    border-radius: 14px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(.16,1,.3,1);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    margin-left: 10px;
+  }
+  .btn-more-movies:hover {
+    color: var(--text);
+    border-color: var(--accent);
+    text-decoration: none;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(229,9,20,0.15);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<canvas id="confettiCanvas"></canvas>
+
+<div class="success-page">
+  <div class="success-card">
+
+    <div class="success-icon-wrap">
+      <div class="success-ring"></div>
+      <div class="success-ring"></div>
+      <div class="success-ring"></div>
+      <div class="success-icon-ring">
+        <i class="fas fa-check"></i>
+      </div>
+    </div>
+
+    <h1 class="success-title">Booking Confirmed!</h1>
+    <p class="success-subtitle">
+      Payment verified &amp; your seats are locked in. Enjoy the show!
+    </p>
+
+    {% if request.user.email %}
+    <div style="background:rgba(13,202,240,0.08);border:1px solid rgba(13,202,240,0.2);
+                border-radius:12px;padding:10px 16px;margin-bottom:20px;
+                font-size:0.82rem;color:#0dcaf0;display:flex;align-items:center;gap:8px;">
+      <i class="fas fa-envelope-open-text"></i>
+      A confirmation email has been queued to your registered address.
+    </div>
+    {% else %}
+    <div style="background:rgba(245,166,35,0.08);border:1px solid rgba(245,166,35,0.2);
+                border-radius:12px;padding:10px 16px;margin-bottom:20px;
+                font-size:0.82rem;color:#f5a623;display:flex;align-items:center;gap:8px;">
+      <i class="fas fa-exclamation-triangle"></i>
+      No email on file — add one in your
+      <a href="{% url 'profile' %}" style="color:#f5a623;font-weight:700;">profile</a>
+      to receive confirmations next time.
+    </div>
+    {% endif %}
+
+    {% if payment_id %}
+    <div style="background:var(--bg2);border:1px solid var(--card-border);border-radius:10px;padding:10px 14px;margin-bottom:20px;font-size:0.78rem;color:var(--text-muted);text-align:left;">
+      <i class="fas fa-receipt mr-2" style="color:#28a745;"></i>
+      Payment ID: <strong style="color:var(--text);font-family:monospace;">{{ payment_id }}</strong>
+    </div>
+    {% endif %}
+
+    {% if errors %}
+    <div class="partial-warning">
+      <i class="fas fa-exclamation-triangle mr-2"></i>
+      <strong>Note:</strong> Some seats couldn't be booked:
+      <br>{{ errors|join:", " }}
+    </div>
+    {% endif %}
+
+    <!-- Ticket stubs -->
+    <div style="margin-bottom:24px;">
+      {% for seat in booked_seats %}
+      <div class="ticket-stub">
+        <div class="ticket-movie">
+          <i class="fas fa-film"></i> {{ theater.movie.name }}
+        </div>
+        <div class="ticket-row">
+          <i class="fas fa-building"></i> {{ theater.name }}
+        </div>
+        <div class="ticket-row">
+          <i class="fas fa-clock"></i> {{ theater.time }}
+        </div>
+        <div class="ticket-row" style="margin-bottom:0;">
+          <i class="fas fa-chair"></i>
+          <span class="seat-tag"><i class="fas fa-ticket-alt"></i> Seat {{ seat.seat_number }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;">
+      <a href="{% url 'profile' %}" class="btn-goto-profile">
+        <i class="fas fa-ticket-alt"></i> View My Tickets
+      </a>
+      <a href="/movies" class="btn-more-movies">
+        <i class="fas fa-film"></i> More Movies
+      </a>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ── Premium Confetti + Fireworks ───────────────────────────────────────── */
+(function(){
+  var canvas = document.getElementById('confettiCanvas');
+  var ctx    = canvas.getContext('2d');
+
+  function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+
+  var pieces = [];
+  var colors = ['#e50914','#f5a623','#28a745','#0dcaf0','#6f42c1','#fff','#fd7e14'];
+
+  // Confetti pieces
+  for(var i = 0; i < 160; i++){
+    var isCircle = Math.random() > 0.6;
+    pieces.push({
+      type:    isCircle ? 'circle' : 'rect',
+      x:       Math.random() * canvas.width,
+      y:       Math.random() * canvas.height - canvas.height,
+      w:       Math.random() * 10 + 4,
+      h:       Math.random() * 6  + 3,
+      r:       Math.random() * 5  + 2,
+      color:   colors[Math.floor(Math.random() * colors.length)],
+      speed:   Math.random() * 3.5 + 1,
+      angle:   Math.random() * 360,
+      spin:    (Math.random() - 0.5) * 5,
+      drift:   (Math.random() - 0.5) * 2,
+      opacity: Math.random() * 0.6 + 0.4,
+      wobble:  Math.random() * Math.PI * 2,
+    });
+  }
+
+  // Firework sparks
+  var sparks = [];
+  function launchFirework(){
+    var cx = canvas.width  * (0.2 + Math.random() * 0.6);
+    var cy = canvas.height * (0.1 + Math.random() * 0.35);
+    var c  = colors[Math.floor(Math.random() * colors.length)];
+    for(var j = 0; j < 28; j++){
+      var angle = (j / 28) * Math.PI * 2;
+      var speed = Math.random() * 4 + 2;
+      sparks.push({
+        x:cx, y:cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        color: c,
+        alpha: 1,
+        size: Math.random() * 3 + 1,
+      });
+    }
+  }
+  // Three fireworks on load
+  setTimeout(launchFirework, 100);
+  setTimeout(launchFirework, 600);
+  setTimeout(launchFirework, 1200);
+
+  var frame = 0;
+  function draw(){
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Draw sparks
+    sparks.forEach(function(s, idx){
+      ctx.save();
+      ctx.globalAlpha = s.alpha;
+      ctx.fillStyle   = s.color;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      s.x     += s.vx;
+      s.y     += s.vy + 0.15; // gravity
+      s.vx    *= 0.96;
+      s.vy    *= 0.96;
+      s.alpha -= 0.018;
+    });
+    sparks = sparks.filter(function(s){ return s.alpha > 0; });
+
+    // Draw confetti
+    pieces.forEach(function(p){
+      p.wobble += 0.05;
+      ctx.save();
+      ctx.globalAlpha = p.opacity;
+      ctx.translate(p.x + Math.sin(p.wobble) * 2, p.y);
+      ctx.rotate(p.angle * Math.PI / 180);
+      ctx.fillStyle = p.color;
+      if(p.type === 'circle'){
+        ctx.beginPath();
+        ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      }
+      ctx.restore();
+      p.y     += p.speed;
+      p.x     += p.drift;
+      p.angle += p.spin;
+      if(p.y > canvas.height + 20){
+        p.y = -20;
+        p.x = Math.random() * canvas.width;
+      }
+    });
+
+    frame++;
+    if(frame < 420) requestAnimationFrame(draw);
+    else { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+  }
+  draw();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Booking Confirmed – CineVerse</title>
+  <!--
+    Email template engine: Django's built-in template loader.
+    Rendered server-side in the background worker thread.
+    No sensitive data (SMTP password, secret keys) is present here.
+  -->
+  <style>
+    /* Inline styles for maximum email client compatibility */
+    body  { margin:0;padding:0;background:#0a0a0f;font-family:Arial,Helvetica,sans-serif; }
+    table { border-collapse:collapse; }
+    a     { color:#e50914;text-decoration:none; }
+  </style>
+</head>
+<body style="margin:0;padding:0;background:#0a0a0f;">
+
+<!-- Wrapper -->
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#0a0a0f;padding:32px 16px;">
+<tr><td align="center">
+
+<!-- Card -->
+<table width="600" cellpadding="0" cellspacing="0"
+       style="max-width:600px;width:100%;background:#16213e;border-radius:18px;
+              overflow:hidden;border:1px solid rgba(255,255,255,0.08);">
+
+  <!-- Header -->
+  <tr>
+    <td style="background:linear-gradient(135deg,#0a0a0f 0%,#1a1a2e 100%);
+               padding:32px 40px;text-align:center;
+               border-bottom:3px solid #e50914;">
+      <div style="font-family:'Georgia',serif;font-size:28px;font-weight:700;
+                  letter-spacing:4px;color:#ffffff;text-transform:uppercase;">
+        🎬 {{ site_name }}
+      </div>
+      <div style="margin-top:8px;font-size:13px;color:#8a8aa0;letter-spacing:1px;">
+        YOUR TICKET IS CONFIRMED
+      </div>
+    </td>
+  </tr>
+
+  <!-- Success banner -->
+  <tr>
+    <td style="background:linear-gradient(135deg,rgba(40,167,69,0.15),rgba(32,201,151,0.1));
+               padding:28px 40px;text-align:center;
+               border-bottom:1px solid rgba(255,255,255,0.06);">
+      <div style="width:64px;height:64px;background:linear-gradient(135deg,#28a745,#20c997);
+                  border-radius:50%;margin:0 auto 16px;display:flex;
+                  align-items:center;justify-content:center;
+                  font-size:28px;line-height:64px;text-align:center;">
+        ✓
+      </div>
+      <h1 style="margin:0 0 8px;font-size:26px;color:#ffffff;font-weight:700;">
+        Booking Confirmed!
+      </h1>
+      <p style="margin:0;color:#8a8aa0;font-size:14px;">
+        Hi {{ user.first_name|default:user.username }}, your seats are locked in.
+        Get ready for an amazing experience!
+      </p>
+    </td>
+  </tr>
+
+  <!-- Movie details -->
+  <tr>
+    <td style="padding:32px 40px;border-bottom:1px solid rgba(255,255,255,0.06);">
+      <h2 style="margin:0 0 20px;font-size:15px;color:#8a8aa0;
+                 text-transform:uppercase;letter-spacing:1px;font-weight:600;">
+        📽 Movie Details
+      </h2>
+
+      <!-- Movie name -->
+      <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:12px;">
+        <tr>
+          <td style="font-size:13px;color:#8a8aa0;width:140px;padding:8px 0;">Movie</td>
+          <td style="font-size:15px;font-weight:700;color:#ffffff;padding:8px 0;">
+            {{ movie.name }}
+          </td>
+        </tr>
+        <tr>
+          <td style="font-size:13px;color:#8a8aa0;padding:8px 0;">Theater</td>
+          <td style="font-size:14px;color:#f0f0f5;padding:8px 0;">{{ theater.name }}</td>
+        </tr>
+        <tr>
+          <td style="font-size:13px;color:#8a8aa0;padding:8px 0;">Show Time</td>
+          <td style="font-size:14px;color:#f0f0f5;padding:8px 0;">
+            {{ theater.time|date:"D, d M Y" }} at {{ theater.time|date:"H:i" }}
+          </td>
+        </tr>
+        <tr>
+          <td style="font-size:13px;color:#8a8aa0;padding:8px 0;">Booked On</td>
+          <td style="font-size:14px;color:#f0f0f5;padding:8px 0;">
+            {{ booked_at|date:"d M Y, H:i" }} UTC
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+
+  <!-- Seat numbers -->
+  <tr>
+    <td style="padding:32px 40px;border-bottom:1px solid rgba(255,255,255,0.06);">
+      <h2 style="margin:0 0 16px;font-size:15px;color:#8a8aa0;
+                 text-transform:uppercase;letter-spacing:1px;font-weight:600;">
+        💺 Your Seats
+      </h2>
+      <div>
+        {% for seat in seats %}
+        <span style="display:inline-block;background:rgba(40,167,69,0.15);
+                     border:1px solid rgba(40,167,69,0.35);color:#28a745;
+                     padding:8px 18px;border-radius:50px;font-size:14px;
+                     font-weight:700;margin:4px;">
+          {{ seat.seat_number }}
+        </span>
+        {% endfor %}
+      </div>
+    </td>
+  </tr>
+
+  <!-- Payment ID -->
+  <tr>
+    <td style="padding:24px 40px;border-bottom:1px solid rgba(255,255,255,0.06);">
+      <h2 style="margin:0 0 12px;font-size:15px;color:#8a8aa0;
+                 text-transform:uppercase;letter-spacing:1px;font-weight:600;">
+        🧾 Payment Reference
+      </h2>
+      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);
+                  border-radius:10px;padding:14px 18px;">
+        <span style="font-family:'Courier New',monospace;font-size:13px;
+                     color:#f0f0f5;word-break:break-all;">
+          {{ payment_id }}
+        </span>
+      </div>
+      <p style="margin:8px 0 0;font-size:11px;color:#5a5a7a;">
+        Keep this reference for any queries with our support team.
+      </p>
+    </td>
+  </tr>
+
+  <!-- Instructions -->
+  <tr>
+    <td style="padding:24px 40px;border-bottom:1px solid rgba(255,255,255,0.06);">
+      <h2 style="margin:0 0 14px;font-size:15px;color:#8a8aa0;
+                 text-transform:uppercase;letter-spacing:1px;font-weight:600;">
+        📋 What to Bring
+      </h2>
+      <ul style="margin:0;padding:0 0 0 20px;color:#8a8aa0;font-size:13px;line-height:2;">
+        <li>This confirmation email (digital copy on your phone is fine)</li>
+        <li>A valid photo ID</li>
+        <li>Arrive 15 minutes before show time</li>
+      </ul>
+    </td>
+  </tr>
+
+  <!-- CTA button -->
+  <tr>
+    <td style="padding:32px 40px;text-align:center;">
+      <a href="http://127.0.0.1:8080/profile/"
+         style="display:inline-block;background:#e50914;color:#ffffff;
+                padding:14px 36px;border-radius:12px;font-size:15px;
+                font-weight:700;text-decoration:none;letter-spacing:0.5px;">
+        View All My Bookings →
+      </a>
+    </td>
+  </tr>
+
+  <!-- Footer -->
+  <tr>
+    <td style="background:#07070c;padding:24px 40px;text-align:center;
+               border-top:1px solid rgba(255,255,255,0.06);">
+      <p style="margin:0 0 8px;font-size:12px;color:#5a5a7a;">
+        This email was sent to you because you made a booking on {{ site_name }}.
+      </p>
+      <p style="margin:0;font-size:11px;color:#3a3a5a;">
+        Need help? Contact
+        <a href="mailto:{{ support_email }}" style="color:#e50914;">{{ support_email }}</a>
+        &nbsp;·&nbsp;
+        &copy; 2026 {{ site_name }} · Designed and Developed by Shruti Singh
+      </p>
+    </td>
+  </tr>
+
+</table><!-- /card -->
+</td></tr>
+</table><!-- /wrapper -->
+
+</body>
+</html>

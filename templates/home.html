@@ -1,0 +1,730 @@
+{% extends "users/basic.html" %}
+{% block title %}CineVerse – Home{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ── Hero ─────────────────────────────────────────── */
+  .hero {
+    position: relative;
+    min-height: 88vh;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--bg) 0%, var(--bg3) 100%);
+  }
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 50%, rgba(229,9,20,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(245,166,35,0.08) 0%, transparent 50%);
+    z-index: 0;
+  }
+  .hero-particles {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .particle {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    background: var(--accent);
+    border-radius: 50%;
+    opacity: 0.4;
+    animation: float linear infinite;
+  }
+  @keyframes float {
+    0%   { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+    10%  { opacity: 0.4; }
+    90%  { opacity: 0.4; }
+    100% { transform: translateY(-100px) rotate(720deg); opacity: 0; }
+  }
+  .hero-content {
+    position: relative;
+    z-index: 2;
+  }
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(229,9,20,0.12);
+    border: 1px solid rgba(229,9,20,0.3);
+    color: var(--accent);
+    padding: 6px 16px;
+    border-radius: 50px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    animation: fadeInDown 0.6s cubic-bezier(.16,1,.3,1) both;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-tag::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(229,9,20,0.15), transparent);
+    transform: translateX(-100%);
+    animation: tagShimmer 2.5s ease-in-out infinite 1s;
+  }
+  @keyframes tagShimmer {
+    to { transform: translateX(200%); }
+  }
+  .hero-title {
+    font-family: 'Bebas Neue', cursive;
+    font-size: clamp(3rem, 8vw, 6rem);
+    line-height: 1.0;
+    color: var(--text);
+    margin-bottom: 20px;
+    animation: fadeInDown 0.7s ease both;
+  }
+  .hero-title span { color: var(--accent); }
+  .hero-sub {
+    font-size: 1.1rem;
+    color: var(--text-muted);
+    max-width: 500px;
+    line-height: 1.7;
+    margin-bottom: 36px;
+    animation: fadeInDown 0.8s ease both;
+  }
+  .hero-actions {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    animation: fadeInDown 0.9s ease both;
+  }
+  .btn-hero-primary {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 14px 32px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 6px 25px rgba(229,9,20,0.35);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .btn-hero-primary:hover {
+    color: #fff;
+    text-decoration: none;
+    background: var(--accent-hover);
+    transform: translateY(-3px);
+    box-shadow: 0 10px 35px rgba(229,9,20,0.5);
+  }
+  .btn-hero-secondary {
+    background: transparent;
+    color: var(--text);
+    border: 2px solid var(--card-border);
+    padding: 14px 32px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .btn-hero-secondary:hover {
+    color: var(--text);
+    text-decoration: none;
+    border-color: var(--accent);
+    background: rgba(229,9,20,0.06);
+    transform: translateY(-3px);
+  }
+  .hero-stats {
+    display: flex;
+    gap: 36px;
+    margin-top: 48px;
+    animation: fadeInUp 1s cubic-bezier(.16,1,.3,1) both 0.6s;
+  }
+  .hero-stat-num {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 2rem;
+    color: var(--text);
+    line-height: 1;
+    transition: color 0.3s ease;
+  }
+  .hero-stats:hover .hero-stat-num { color: var(--accent); }
+  .hero-stat-label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* Hero right visual */
+  .hero-visual {
+    position: relative;
+    z-index: 2;
+  }
+  .hero-poster-stack {
+    position: relative;
+    width: 340px;
+    height: 460px;
+    margin: 0 auto;
+  }
+  .poster-card {
+    position: absolute;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    transition: transform 0.4s ease;
+  }
+  .poster-card img { width: 100%; height: 100%; object-fit: cover; }
+  .poster-card:nth-child(1) {
+    width: 200px; height: 280px;
+    top: 40px; left: 0;
+    transform: rotate(-8deg);
+    animation: posterFloat1 4s ease-in-out infinite alternate,
+               posterEntrance1 0.8s cubic-bezier(.16,1,.3,1) both 0.3s;
+  }
+  .poster-card:nth-child(2) {
+    width: 220px; height: 300px;
+    top: 60px; right: 0;
+    transform: rotate(4deg);
+    animation: posterFloat2 5s ease-in-out infinite alternate,
+               posterEntrance2 0.8s cubic-bezier(.16,1,.3,1) both 0.5s;
+    z-index: 2;
+  }
+  .poster-card:nth-child(3) {
+    width: 180px; height: 250px;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%) rotate(-3deg);
+    animation: posterFloat3 3.5s ease-in-out infinite alternate,
+               posterEntrance3 0.8s cubic-bezier(.16,1,.3,1) both 0.7s;
+    z-index: 1;
+  }
+  @keyframes posterFloat1 { to { transform: rotate(-6deg) translateY(-10px); } }
+  @keyframes posterFloat2 { to { transform: rotate(6deg)  translateY(-15px); } }
+  @keyframes posterFloat3 { to { transform: translateX(-50%) rotate(-1deg) translateY(-8px); } }
+  @keyframes posterEntrance1 {
+    from { opacity:0; transform:rotate(-8deg) translateX(-40px) scale(0.8); }
+    to   { opacity:1; transform:rotate(-8deg) translateX(0)     scale(1); }
+  }
+  @keyframes posterEntrance2 {
+    from { opacity:0; transform:rotate(4deg)  translateY(40px)  scale(0.8); }
+    to   { opacity:1; transform:rotate(4deg)  translateY(0)     scale(1); }
+  }
+  @keyframes posterEntrance3 {
+    from { opacity:0; transform:translateX(-50%) rotate(-3deg) translateY(40px) scale(0.8); }
+    to   { opacity:1; transform:translateX(-50%) rotate(-3deg) translateY(0)    scale(1); }
+  }
+
+  /* ── Search bar ──────────────────────────────────── */
+  .search-hero {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 60px;
+    padding: 6px 6px 6px 24px;
+    display: flex;
+    align-items: center;
+    max-width: 600px;
+    box-shadow: var(--shadow);
+    transition: box-shadow 0.3s ease;
+  }
+  .search-hero:focus-within {
+    box-shadow: var(--shadow), 0 0 0 3px rgba(229,9,20,0.2);
+  }
+  .search-hero input {
+    flex: 1;
+    background: transparent !important;
+    border: none !important;
+    color: var(--text) !important;
+    font-size: 0.95rem;
+    border-radius: 0 !important;
+    padding: 0 !important;
+  }
+  .search-hero input:focus {
+    box-shadow: none !important;
+  }
+  .search-hero button {
+    background: var(--accent);
+    border: none;
+    color: #fff;
+    padding: 10px 24px;
+    border-radius: 50px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+  }
+  .search-hero button:hover {
+    background: var(--accent-hover);
+    transform: scale(1.03);
+  }
+
+  /* ── Movie Card ──────────────────────────────────── */
+  .movie-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: transform 0.4s cubic-bezier(.16,1,.3,1),
+                box-shadow 0.4s ease,
+                border-color 0.3s ease;
+    cursor: pointer;
+    text-decoration: none;
+    display: block;
+    color: var(--text);
+  }
+  .movie-card:hover {
+    transform: translateY(-12px) scale(1.025);
+    box-shadow: 0 24px 56px rgba(0,0,0,0.45), var(--glow),
+                0 0 0 1px rgba(229,9,20,0.15);
+    text-decoration: none;
+    color: var(--text);
+    border-color: rgba(229,9,20,0.3);
+  }
+  .movie-card-img {
+    position: relative;
+    overflow: hidden;
+    height: 320px;
+  }
+  .movie-card-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s cubic-bezier(.16,1,.3,1);
+  }
+  .movie-card:hover .movie-card-img img { transform: scale(1.1); }
+  .movie-card-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.88) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    display: flex;
+    align-items: flex-end;
+    padding: 20px;
+  }
+  .movie-card:hover .movie-card-overlay { opacity: 1; }
+  .play-badge {
+    width: 52px;
+    height: 52px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 1.2rem;
+    margin: 0 auto;
+    box-shadow: 0 4px 20px rgba(229,9,20,0.5);
+    transition: transform 0.3s cubic-bezier(.16,1,.3,1);
+    animation: badgePulse 2.5s ease-in-out infinite;
+  }
+  @keyframes badgePulse {
+    0%,100%{ box-shadow: 0 4px 20px rgba(229,9,20,0.5); }
+    50%     { box-shadow: 0 4px 32px rgba(229,9,20,0.8); }
+  }
+  .movie-card:hover .play-badge { transform: scale(1.2); }
+  .rating-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(8px);
+    color: #f5a623;
+    padding: 4px 10px;
+    border-radius: 50px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .movie-card-body {
+    padding: 16px;
+  }
+  .movie-card-title {
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .movie-card-cast {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .movie-card-footer {
+    padding: 0 16px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .btn-book-now {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 7px 18px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    text-decoration: none;
+  }
+  .btn-book-now:hover {
+    background: var(--accent-hover);
+    color: #fff;
+    text-decoration: none;
+    transform: scale(1.05);
+  }
+
+  /* ── Feature pills ───────────────────────────────── */
+  .feature-strip {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 40px 0;
+  }
+  .feature-pill {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 50px;
+    padding: 10px 20px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.3s cubic-bezier(.16,1,.3,1);
+    animation: pillFloat 0.5s cubic-bezier(.16,1,.3,1) both;
+  }
+  .feature-pill:nth-child(1){animation-delay:.05s}
+  .feature-pill:nth-child(2){animation-delay:.10s}
+  .feature-pill:nth-child(3){animation-delay:.15s}
+  .feature-pill:nth-child(4){animation-delay:.20s}
+  .feature-pill:nth-child(5){animation-delay:.25s}
+  .feature-pill:nth-child(6){animation-delay:.30s}
+  @keyframes pillFloat {
+    from { opacity:0; transform:translateY(12px) scale(0.9); }
+    to   { opacity:1; transform:translateY(0)    scale(1); }
+  }
+  .feature-pill:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-4px) scale(1.06);
+    box-shadow: 0 6px 20px rgba(229,9,20,0.18);
+  }
+  .feature-pill i { color: var(--accent); }
+
+  /* ── Event card (small) ──────────────────────────── */
+  .event-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    overflow: hidden;
+    transition: transform 0.35s cubic-bezier(.16,1,.3,1),
+                border-color 0.3s ease,
+                box-shadow 0.35s ease;
+  }
+  .event-card:hover {
+    transform: translateY(-8px) scale(1.03);
+    border-color: rgba(229,9,20,0.3);
+    box-shadow: 0 18px 40px rgba(0,0,0,0.35), 0 0 0 1px rgba(229,9,20,0.1);
+  }
+  .event-card img {
+    width: 100%;
+    height: 160px;
+    object-fit: cover;
+    transition: transform 0.5s cubic-bezier(.16,1,.3,1);
+  }
+  .event-card:hover img { transform: scale(1.1); }
+  .event-card-body { padding: 12px; }
+  .event-card-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ── Login CTA banner ────────────────────────────── */
+  .cta-banner {
+    background: linear-gradient(135deg, rgba(229,9,20,0.15), rgba(245,166,35,0.1));
+    border: 1px solid rgba(229,9,20,0.2);
+    border-radius: 20px;
+    padding: 28px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin: 40px 0;
+    animation: ctaBannerIn 0.7s cubic-bezier(.16,1,.3,1) both;
+    position: relative;
+    overflow: hidden;
+  }
+  .cta-banner::before {
+    content: '';
+    position: absolute;
+    top: -60%; left: -30%;
+    width: 200%; height: 200%;
+    background: radial-gradient(circle at 30% 50%, rgba(229,9,20,0.06) 0%, transparent 60%);
+    animation: bannerOrb 6s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  @keyframes ctaBannerIn {
+    from { opacity:0; transform:translateY(20px) scale(0.97); }
+    to   { opacity:1; transform:translateY(0)    scale(1); }
+  }
+  @keyframes bannerOrb {
+    from { transform: translate(0,0) scale(1); }
+    to   { transform: translate(40px,20px) scale(1.2); }
+  }
+  .cta-banner h3 {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 1.6rem;
+    letter-spacing: 1px;
+    margin: 0;
+  }
+  .cta-banner p { color: var(--text-muted); margin: 4px 0 0; font-size: 0.9rem; }
+
+  @keyframes fadeInDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ══ HERO ══════════════════════════════════════════════════════════════ -->
+<section class="hero">
+  <div class="hero-bg"></div>
+
+  <!-- Floating particles -->
+  <div class="hero-particles" id="particles"></div>
+
+  <div class="container">
+    <div class="row align-items-center">
+
+      <div class="col-lg-6 hero-content mb-5 mb-lg-0">
+        <div class="hero-tag">
+          <i class="fas fa-circle" style="font-size:6px;"></i>
+          Now Showing &bull; Book Instantly
+        </div>
+
+        <h1 class="hero-title">
+          Your Next<br><span>Big Moment</span><br>Starts Here.
+        </h1>
+
+        <p class="hero-sub">
+          Movies, live events, theatre shows — discover and book your perfect experience in seconds.
+        </p>
+
+        <div class="hero-actions">
+          <a href="/movies" class="btn-hero-primary">
+            <i class="fas fa-film"></i> Browse Movies
+          </a>
+          {% if not user.is_authenticated %}
+          <a href="{% url 'register' %}" class="btn-hero-secondary">
+            <i class="fas fa-user-plus"></i> Join Free
+          </a>
+          {% else %}
+          <a href="{% url 'profile' %}" class="btn-hero-secondary">
+            <i class="fas fa-ticket-alt"></i> My Bookings
+          </a>
+          {% endif %}
+        </div>
+
+        <div class="hero-stats">
+          <div>
+            <div class="hero-stat-num">50K+</div>
+            <div class="hero-stat-label">Movies</div>
+          </div>
+          <div style="width:1px;background:var(--card-border);"></div>
+          <div>
+            <div class="hero-stat-num">1M+</div>
+            <div class="hero-stat-label">Bookings</div>
+          </div>
+          <div style="width:1px;background:var(--card-border);"></div>
+          <div>
+            <div class="hero-stat-num">500+</div>
+            <div class="hero-stat-label">Theaters</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6 hero-visual d-none d-lg-block">
+        <div class="hero-poster-stack">
+          {% if movies %}
+            {% for movie in movies|slice:":3" %}
+            <div class="poster-card">
+              <img src="{{ movie.image.url }}" alt="{{ movie.name }}" loading="lazy"/>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="poster-card" style="background:var(--bg3);display:flex;align-items:center;justify-content:center;">
+              <i class="fas fa-film fa-4x" style="color:var(--text-muted);"></i>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ══ SEARCH + FEATURES ════════════════════════════════════════════════ -->
+<div class="container mt-5">
+
+  <!-- Search bar -->
+  <form method="GET" action="/movies" class="search-hero animate__animated animate__fadeInUp">
+    <i class="fas fa-search mr-3" style="color:var(--text-muted);"></i>
+    <input type="text" name="search" placeholder="Search movies, events, theaters…"
+           value="{{ request.GET.search|default_if_none:'' }}" autocomplete="off"/>
+    <button type="submit">Search <i class="fas fa-arrow-right ml-2"></i></button>
+  </form>
+
+  <!-- Feature pills -->
+  <div class="feature-strip mt-4">
+    <div class="feature-pill"><i class="fas fa-bolt"></i> Instant Booking</div>
+    <div class="feature-pill"><i class="fas fa-lock"></i> Secure Payments</div>
+    <div class="feature-pill"><i class="fas fa-couch"></i> Seat Selection</div>
+    <div class="feature-pill"><i class="fas fa-undo"></i> Easy Cancellation</div>
+    <div class="feature-pill"><i class="fas fa-mobile-alt"></i> Mobile Tickets</div>
+    <div class="feature-pill"><i class="fas fa-star"></i> Top Rated Shows</div>
+  </div>
+
+  {% if not user.is_authenticated %}
+  <!-- CTA Banner for guests -->
+  <div class="cta-banner animate__animated animate__fadeIn">
+    <div>
+      <h3>Join CineVerse Today</h3>
+      <p>Sign up free and start booking your favorite shows in seconds.</p>
+    </div>
+    <div class="d-flex gap-3">
+      <a href="{% url 'login' %}" class="btn-hero-secondary" style="padding:10px 24px;font-size:0.9rem;border-radius:10px;">
+        <i class="fas fa-sign-in-alt mr-2"></i>Login
+      </a>
+      <a href="{% url 'register' %}" class="btn-hero-primary" style="padding:10px 24px;font-size:0.9rem;border-radius:10px;">
+        <i class="fas fa-rocket mr-2"></i>Sign Up Free
+      </a>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ══ RECOMMENDED MOVIES ══ -->
+  {% if movies %}
+  <div class="section-title">
+    <i class="fas fa-fire" style="color:var(--accent);"></i> Now Showing
+  </div>
+  <div class="row">
+    {% for movie in movies|slice:":8" %}
+    <div class="col-6 col-sm-4 col-md-3 mb-4 reveal-card">
+      <a href="{% url 'movie_detail' movie.id %}" class="movie-card h-100">
+        <div class="movie-card-img">
+          <img src="{{ movie.image.url }}" alt="{{ movie.name }}" loading="lazy"/>
+          <div class="rating-badge">
+            <i class="fas fa-star"></i> {{ movie.rating }}
+          </div>
+          <div class="movie-card-overlay">
+            <div style="width:100%;text-align:center;">
+              <div class="play-badge"><i class="fas fa-play ml-1"></i></div>
+            </div>
+          </div>
+        </div>
+        <div class="movie-card-body">
+          <div class="movie-card-title">{{ movie.name }}</div>
+          <div class="movie-card-cast"><i class="fas fa-users mr-1"></i>{{ movie.cast|truncatechars:40 }}</div>
+        </div>
+        <div class="movie-card-footer">
+          <span style="font-size:0.78rem;color:var(--text-muted);">
+            <i class="fas fa-ticket-alt mr-1" style="color:var(--accent);"></i>Available
+          </span>
+          <span class="btn-book-now">Book Now</span>
+        </div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- ══ LIVE EVENTS ══ -->
+  <div class="section-title">
+    <i class="fas fa-music" style="color:var(--accent);"></i> Live Events
+  </div>
+  <div class="row">
+    {% with events="https://storage.googleapis.com/a1aa/image/wQXDIlqv4XoxGtNEO9XkSKBZYe9IuDePUWEcd0WwqcNzY5nTA.jpg,https://storage.googleapis.com/a1aa/image/t52p8goZiO6QDBfid8wRyReanID18f5AxbszVhfPgESGklfcC.jpg,https://storage.googleapis.com/a1aa/image/lAqCOht0TCaeSSLzw2ZGlPmDwvIEI3RtqajPoTYQN0ZOs8zJA.jpg,https://storage.googleapis.com/a1aa/image/EyIkuIxpLaLyHBDEuu5hezeydhw0mOSjKWX71bUiuTBiY5nTA.jpg,https://storage.googleapis.com/a1aa/image/3QTKm2zD4e1OR6tqfvQrePQ9gJF0K8ecA4loyO4cJShYilfcC.jpg,https://storage.googleapis.com/a1aa/image/g1fZzG6zyC1oe0HCfeQyRcjQ76fODp2HfaewYUqYpex1ZY5nTA.jpg" %}
+    {% with names="Rock Night 2025,Jazz Festival,Stand-Up Comedy,EDM Fest,Classical Gala,Folk Fusion" %}
+    {% with event_list=events|make_list %}
+    <div class="col-6 col-sm-4 col-md-2 mb-4 reveal-card">
+      <div class="event-card"><img src="https://storage.googleapis.com/a1aa/image/wQXDIlqv4XoxGtNEO9XkSKBZYe9IuDePUWEcd0WwqcNzY5nTA.jpg" alt="Rock Night" loading="lazy"/><div class="event-card-body"><div class="event-card-title">Rock Night 2025</div></div></div>
+    </div>
+    <div class="col-6 col-sm-4 col-md-2 mb-4 reveal-card">
+      <div class="event-card"><img src="https://storage.googleapis.com/a1aa/image/t52p8goZiO6QDBfid8wRyReanID18f5AxbszVhfPgESGklfcC.jpg" alt="Jazz Festival" loading="lazy"/><div class="event-card-body"><div class="event-card-title">Jazz Festival</div></div></div>
+    </div>
+    <div class="col-6 col-sm-4 col-md-2 mb-4 reveal-card">
+      <div class="event-card"><img src="https://storage.googleapis.com/a1aa/image/lAqCOht0TCaeSSLzw2ZGlPmDwvIEI3RtqajPoTYQN0ZOs8zJA.jpg" alt="Comedy" loading="lazy"/><div class="event-card-body"><div class="event-card-title">Stand-Up Comedy</div></div></div>
+    </div>
+    <div class="col-6 col-sm-4 col-md-2 mb-4 reveal-card">
+      <div class="event-card"><img src="https://storage.googleapis.com/a1aa/image/EyIkuIxpLaLyHBDEuu5hezeydhw0mOSjKWX71bUiuTBiY5nTA.jpg" alt="EDM" loading="lazy"/><div class="event-card-body"><div class="event-card-title">EDM Fest</div></div></div>
+    </div>
+    <div class="col-6 col-sm-4 col-md-2 mb-4 reveal-card">
+      <div class="event-card"><img src="https://storage.googleapis.com/a1aa/image/3QTKm2zD4e1OR6tqfvQrePQ9gJF0K8ecA4loyO4cJShYilfcC.jpg" alt="Classical" loading="lazy"/><div class="event-card-body"><div class="event-card-title">Classical Gala</div></div></div>
+    </div>
+    <div class="col-6 col-sm-4 col-md-2 mb-4 reveal-card">
+      <div class="event-card"><img src="https://storage.googleapis.com/a1aa/image/g1fZzG6zyC1oe0HCfeQyRcjQ76fODp2HfaewYUqYpex1ZY5nTA.jpg" alt="Folk" loading="lazy"/><div class="event-card-body"><div class="event-card-title">Folk Fusion</div></div></div>
+    </div>
+    {% endwith %}{% endwith %}{% endwith %}
+  </div>
+
+  <!-- ══ PREMIERES ══ -->
+  <div class="section-title">
+    <i class="fas fa-crown" style="color:var(--accent);"></i> Premieres
+  </div>
+  <div class="row">
+    <div class="col-6 col-md-3 mb-4 reveal-card"><div class="event-card"><img src="https://storage.googleapis.com/a1aa/image/FJ64xM1AcD6FHJgA4oa0cGJSW3VudRGcPJEJxZG7eUNjs8zJA.jpg" alt="Premiere 1" height="260" style="height:260px;" loading="lazy"/><div class="event-card-body"><div class="event-card-title">Grand Premiere I</div></div></div></div>
+    <div class="col-6 col-md-3 mb-4 reveal-card"><div class="event-card"><img src="https://storage.googleapis.com/a1aa/image/2u07aGlpRdZ2P57Q7MmUcimgjPcxfzjp0iwmTHsAFxGYs8zJA.jpg" alt="Premiere 2" height="260" style="height:260px;" loading="lazy"/><div class="event-card-body"><div class="event-card-title">Grand Premiere II</div></div></div></div>
+    <div class="col-6 col-md-3 mb-4 reveal-card"><div class="event-card"><img src="https://storage.googleapis.com/a1aa/image/Eej0GoGFir1bLKOhfwpnUtyhbKe9I1OJUvnBVe1IObpPilfcC.jpg" alt="Premiere 3" height="260" style="height:260px;" loading="lazy"/><div class="event-card-body"><div class="event-card-title">Grand Premiere III</div></div></div></div>
+    <div class="col-6 col-md-3 mb-4 reveal-card"><div class="event-card"><img src="https://storage.googleapis.com/a1aa/image/HKg2EfFn2vXCFShRqFsKrlmxZk7Oy6jr4fqQ4utln0eiyyPnA.jpg" alt="Premiere 4" height="260" style="height:260px;" loading="lazy"/><div class="event-card-body"><div class="event-card-title">Grand Premiere IV</div></div></div></div>
+  </div>
+
+</div><!-- /container -->
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Generate floating particles in hero
+(function(){
+  var container = document.getElementById('particles');
+  if(!container) return;
+  for(var i=0;i<25;i++){
+    var p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left       = Math.random()*100+'%';
+    p.style.width      = (Math.random()*3+1)+'px';
+    p.style.height     = p.style.width;
+    p.style.animationDuration  = (Math.random()*12+8)+'s';
+    p.style.animationDelay     = (Math.random()*8)+'s';
+    p.style.opacity    = Math.random()*0.5+0.1;
+    container.appendChild(p);
+  }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,494 @@
+{% extends "users/basic.html" %}
+{% block title %}Checkout – {{ order.theater.movie.name }} – CineVerse{% endblock %}
+
+{% block extra_head %}
+<style>
+  .checkout-page {
+    min-height: calc(100vh - 64px);
+    background: linear-gradient(135deg, var(--bg) 0%, var(--bg3) 100%);
+    padding: 48px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .checkout-page::before {
+    content:'';position:absolute;top:-20%;left:-10%;
+    width:500px;height:500px;
+    background:radial-gradient(circle,rgba(229,9,20,0.08) 0%,transparent 70%);
+    border-radius:50%;
+    animation: checkoutOrb 7s ease-in-out infinite alternate;
+  }
+  .checkout-page::after {
+    content:'';position:absolute;bottom:-20%;right:-10%;
+    width:400px;height:400px;
+    background:radial-gradient(circle,rgba(40,167,69,0.06) 0%,transparent 70%);
+    border-radius:50%;
+    animation: checkoutOrb2 9s ease-in-out infinite alternate;
+  }
+  @keyframes checkoutOrb  { to { transform: translate(50px,-40px) scale(1.2); } }
+  @keyframes checkoutOrb2 { to { transform: translate(-40px,30px) scale(1.15); } }
+
+  .checkout-wrap { max-width: 960px; margin: 0 auto; position: relative; z-index: 1; }
+
+  /* ── Steps indicator ──────────────────── */
+  .steps { display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:40px; }
+  .step  {
+    display:flex;align-items:center;gap:8px;
+    font-size:0.8rem;font-weight:600;color:var(--text-muted);
+    transition: color 0.3s ease;
+  }
+  .step-num {
+    width:32px;height:32px;border-radius:50%;
+    background:var(--bg3);border:2px solid var(--card-border);
+    display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;
+    flex-shrink:0;
+    transition: all 0.4s cubic-bezier(.16,1,.3,1);
+  }
+  .step.done .step-num {
+    background:linear-gradient(135deg,#28a745,#20c997);
+    border-color:#28a745;color:#fff;
+    box-shadow: 0 4px 14px rgba(40,167,69,0.4);
+    animation: stepDone 0.5s cubic-bezier(.16,1,.3,1) both;
+  }
+  @keyframes stepDone {
+    from { transform:scale(0.6) rotate(-30deg); opacity:0; }
+    to   { transform:scale(1)   rotate(0deg);   opacity:1; }
+  }
+  .step.active .step-num {
+    background:var(--accent);border-color:var(--accent);color:#fff;
+    box-shadow: 0 4px 14px rgba(229,9,20,0.4);
+    animation: stepActive 0.5s cubic-bezier(.16,1,.3,1) both 0.1s;
+  }
+  @keyframes stepActive {
+    from { transform:scale(0.7); opacity:0; }
+    to   { transform:scale(1);   opacity:1; }
+  }
+  .step.active { color: var(--text); }
+  .step-line { width:60px;height:2px;background:var(--card-border);margin:0 4px;border-radius:2px;
+    transition: background 0.5s ease;
+  }
+  .step-line.done { background:linear-gradient(90deg,#28a745,#20c997); }
+
+  /* ── Summary card ─────────────────────── */
+  .summary-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;padding:28px;
+    box-shadow: var(--shadow);
+    height:100%;
+    animation: cardSlideLeft 0.6s cubic-bezier(.16,1,.3,1) both 0.2s;
+    opacity: 0;
+  }
+  @keyframes cardSlideLeft {
+    from { opacity:0; transform:translateX(-24px); }
+    to   { opacity:1; transform:translateX(0); }
+  }
+  .summary-title {
+    font-family:'Bebas Neue',cursive;font-size:1.5rem;letter-spacing:1px;
+    margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--card-border);
+  }
+  .summary-row {
+    display:flex;justify-content:space-between;align-items:flex-start;
+    font-size:0.88rem;margin-bottom:12px;gap:12px;
+    animation: rowFade 0.4s ease both;
+  }
+  .summary-row:nth-child(2){animation-delay:.05s}
+  .summary-row:nth-child(3){animation-delay:.10s}
+  .summary-row:nth-child(4){animation-delay:.15s}
+  .summary-row:nth-child(5){animation-delay:.20s}
+  @keyframes rowFade {
+    from { opacity:0; transform:translateX(-8px); }
+    to   { opacity:1; transform:translateX(0); }
+  }
+  .summary-row .label { color:var(--text-muted);flex-shrink:0; }
+  .summary-row .val   { color:var(--text);font-weight:600;text-align:right; }
+  .seat-chips { display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end; }
+  .s-chip {
+    background:rgba(40,167,69,0.12);border:1px solid rgba(40,167,69,0.25);
+    color:#28a745;padding:3px 10px;border-radius:50px;font-size:0.75rem;font-weight:700;
+    transition: all 0.2s;
+  }
+  .s-chip:hover { background:rgba(40,167,69,0.2); transform:scale(1.05); }
+  .divider { height:1px;background:var(--card-border);margin:16px 0; }
+  .total-row {
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:1.1rem;font-weight:700;
+  }
+  .total-amt {
+    color:var(--accent);font-family:'Bebas Neue',cursive;font-size:1.6rem;
+    animation: totalPulse 2s ease-in-out infinite;
+  }
+  @keyframes totalPulse {
+    0%,100% { text-shadow:0 0 0 rgba(229,9,20,0); }
+    50%      { text-shadow:0 0 20px rgba(229,9,20,0.4); }
+  }
+
+  /* ── Timer ────────────────────────────── */
+  .timer-bar {
+    background:rgba(245,166,35,0.1);border:1px solid rgba(245,166,35,0.25);
+    border-radius:12px;padding:12px 16px;margin-top:20px;
+    display:flex;align-items:center;gap:10px;
+    animation: timerIn 0.5s cubic-bezier(.16,1,.3,1) both 0.5s;
+    opacity:0;
+  }
+  @keyframes timerIn {
+    from { opacity:0; transform:translateY(8px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .timer-bar i { color:var(--accent2); }
+  .timer-num { font-family:'Bebas Neue',cursive;font-size:1.3rem;color:var(--accent2); }
+
+  /* ── Payment card ─────────────────────── */
+  .payment-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;padding:28px;
+    box-shadow: var(--shadow);
+    animation: cardSlideRight 0.6s cubic-bezier(.16,1,.3,1) both 0.3s;
+    opacity:0;
+  }
+  @keyframes cardSlideRight {
+    from { opacity:0; transform:translateX(24px); }
+    to   { opacity:1; transform:translateX(0); }
+  }
+  .payment-title {
+    font-family:'Bebas Neue',cursive;font-size:1.5rem;letter-spacing:1px;margin-bottom:6px;
+  }
+  .payment-sub { color:var(--text-muted);font-size:0.85rem;margin-bottom:24px; }
+
+  /* Security badges */
+  .security-badges { display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px; }
+  .badge-pill {
+    background:var(--bg2);border:1px solid var(--card-border);
+    padding:6px 14px;border-radius:50px;font-size:0.75rem;
+    color:var(--text-muted);display:flex;align-items:center;gap:6px;
+    transition: all 0.25s cubic-bezier(.16,1,.3,1);
+    animation: badgePop 0.4s cubic-bezier(.16,1,.3,1) both;
+  }
+  .badge-pill:nth-child(1){animation-delay:.1s}
+  .badge-pill:nth-child(2){animation-delay:.2s}
+  .badge-pill:nth-child(3){animation-delay:.3s}
+  .badge-pill:nth-child(4){animation-delay:.4s}
+  @keyframes badgePop {
+    from { opacity:0; transform:scale(0.7) translateY(8px); }
+    to   { opacity:1; transform:scale(1)   translateY(0); }
+  }
+  .badge-pill i { color:#28a745; }
+  .badge-pill:hover {
+    border-color:#28a745;color:#28a745;
+    transform: translateY(-3px) scale(1.05);
+    box-shadow: 0 4px 12px rgba(40,167,69,0.2);
+  }
+
+  /* Pay button */
+  .btn-pay {
+    width:100%;
+    background:linear-gradient(135deg,#28a745,#20c997);
+    color:#fff;border:none;padding:16px;border-radius:14px;
+    font-weight:700;font-size:1.08rem;cursor:pointer;
+    transition:all 0.35s cubic-bezier(.16,1,.3,1);
+    box-shadow:0 6px 28px rgba(40,167,69,0.35);
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    margin-top:12px;position:relative;overflow:hidden;
+    animation: payBtnIn 0.5s cubic-bezier(.16,1,.3,1) both 0.55s;
+    opacity:0;
+  }
+  @keyframes payBtnIn {
+    from { opacity:0; transform:translateY(14px) scale(0.95); }
+    to   { opacity:1; transform:translateY(0)    scale(1); }
+  }
+  .btn-pay::before {
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,0.18),transparent);
+    transform:translateX(-100%);
+    animation: payShimmer 2.5s ease-in-out infinite 1.5s;
+  }
+  @keyframes payShimmer { to { transform:translateX(200%); } }
+  .btn-pay:hover {
+    transform:translateY(-3px) scale(1.02);
+    box-shadow:0 12px 36px rgba(40,167,69,0.5);
+  }
+  .btn-pay:disabled {
+    background:var(--bg3);box-shadow:none;cursor:not-allowed;color:var(--text-muted);
+    animation:none;
+  }
+  .btn-pay:disabled::before { display:none; }
+  .btn-cancel {
+    width:100%;background:transparent;border:1px solid var(--card-border);
+    color:var(--text-muted);padding:11px;border-radius:14px;
+    font-weight:600;font-size:0.9rem;cursor:pointer;
+    transition:all 0.3s cubic-bezier(.16,1,.3,1);
+    margin-top:10px;
+  }
+  .btn-cancel:hover {
+    border-color:var(--accent);color:var(--accent);
+    transform:translateY(-2px);
+  }
+
+  /* Razorpay logo area */
+  .rz-brand {
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    font-size:0.75rem;color:var(--text-muted);margin-top:16px;
+  }
+
+  /* Test mode banner */
+  .test-banner {
+    background:rgba(245,166,35,0.1);border:1px solid rgba(245,166,35,0.3);
+    border-radius:12px;padding:12px 16px;margin-bottom:20px;
+    font-size:0.82rem;color:var(--accent2);
+    display:flex;align-items:flex-start;gap:10px;
+    animation: testBannerIn 0.5s cubic-bezier(.16,1,.3,1) both 0.4s;
+    opacity:0;
+  }
+  @keyframes testBannerIn {
+    from { opacity:0; transform:translateY(-8px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .test-banner i { flex-shrink:0;margin-top:2px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="checkout-page">
+  <div class="checkout-wrap">
+
+    <!-- Steps -->
+    <div class="steps mb-4">
+      <div class="step done">
+        <div class="step-num"><i class="fas fa-check" style="font-size:10px;"></i></div>
+        <span>Seats</span>
+      </div>
+      <div class="step-line done"></div>
+      <div class="step active">
+        <div class="step-num">2</div>
+        <span>Payment</span>
+      </div>
+      <div class="step-line"></div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <span>Confirmed</span>
+      </div>
+    </div>
+
+    <!-- Django messages (partial-seat warning etc.) -->
+    {% if messages %}
+    <div class="mb-4">
+      {% for msg in messages %}
+      <div class="alert alert-warning" style="border-radius:12px;font-size:0.88rem;">
+        <i class="fas fa-exclamation-triangle mr-2"></i>{{ msg }}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="row">
+
+      <!-- LEFT: Order summary -->
+      <div class="col-lg-5 mb-4">
+        <div class="summary-card">
+          <div class="summary-title">Order Summary</div>
+
+          <div class="summary-row">
+            <span class="label">Movie</span>
+            <span class="val">{{ order.theater.movie.name }}</span>
+          </div>
+          <div class="summary-row">
+            <span class="label">Theater</span>
+            <span class="val">{{ order.theater.name }}</span>
+          </div>
+          <div class="summary-row">
+            <span class="label">Showtime</span>
+            <span class="val">{{ order.theater.time|date:"d M Y, H:i" }}</span>
+          </div>
+          <div class="summary-row">
+            <span class="label">Seats ({{ seats|length }})</span>
+            <span class="val">
+              <div class="seat-chips">
+                {% for seat in seats %}
+                <span class="s-chip"><i class="fas fa-chair mr-1"></i>{{ seat.seat_number }}</span>
+                {% endfor %}
+              </div>
+            </span>
+          </div>
+          <div class="summary-row">
+            <span class="label">Price per seat</span>
+            <span class="val">₹{{ order.amount_paise|divisibleby:seats|length }}200</span>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="total-row">
+            <span>Total</span>
+            <span class="total-amt">₹{{ order.amount_rupees|floatformat:2 }}</span>
+          </div>
+
+          <!-- Countdown -->
+          <div class="timer-bar">
+            <i class="fas fa-clock"></i>
+            <div>
+              <div class="timer-num" id="timerNum">--</div>
+              <div style="font-size:0.72rem;color:var(--text-muted);">
+                Complete payment before expiry
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Payment -->
+      <div class="col-lg-7 mb-4">
+        <div class="payment-card">
+          <div class="payment-title">Secure Payment</div>
+          <p class="payment-sub">
+            Pay safely with Razorpay. Your card details never touch our servers.
+          </p>
+
+          <!-- Test mode notice -->
+          <div class="test-banner">
+            <i class="fas fa-flask"></i>
+            <div>
+              <strong>Test Mode Active</strong> — Use Razorpay test card:
+              <code style="background:var(--bg2);padding:2px 6px;border-radius:4px;">
+                4111 1111 1111 1111
+              </code>
+              &nbsp;Expiry: any future date &nbsp;CVV: any 3 digits &nbsp;OTP: 1234
+            </div>
+          </div>
+
+          <!-- Security badges -->
+          <div class="security-badges">
+            <div class="badge-pill"><i class="fas fa-lock"></i> 256-bit SSL</div>
+            <div class="badge-pill"><i class="fas fa-shield-alt"></i> PCI DSS Compliant</div>
+            <div class="badge-pill"><i class="fas fa-check-circle"></i> Signature Verified</div>
+            <div class="badge-pill"><i class="fas fa-fingerprint"></i> Idempotent Payments</div>
+          </div>
+
+          <!-- Pay button -->
+          <button id="payBtn" class="btn-pay">
+            <i class="fas fa-lock"></i>
+            Pay ₹{{ order.amount_rupees|floatformat:2 }} Securely
+          </button>
+
+          <!-- Hidden form for verify endpoint -->
+          <form id="verifyForm" method="POST" action="{% url 'payment_verify' %}">
+            {% csrf_token %}
+            <input type="hidden" id="f_order_id"   name="razorpay_order_id">
+            <input type="hidden" id="f_payment_id" name="razorpay_payment_id">
+            <input type="hidden" id="f_signature"  name="razorpay_signature">
+          </form>
+
+          <!-- Cancel form -->
+          <form id="cancelForm" method="POST" action="{% url 'payment_failed' %}">
+            {% csrf_token %}
+            <input type="hidden" name="order_id" value="{{ order.razorpay_order_id }}">
+            <button type="submit" class="btn-cancel">
+              <i class="fas fa-times mr-2"></i>Cancel &amp; Release Seats
+            </button>
+          </form>
+
+          <div class="rz-brand">
+            <i class="fas fa-lock" style="font-size:11px;"></i>
+            Secured by Razorpay
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Razorpay JS SDK -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* ── Countdown to order expiry ───────────────────── */
+  var expiresAt  = new Date("{{ order.expires_at|date:'c' }}");
+  var timerEl    = document.getElementById('timerNum');
+  var payBtn     = document.getElementById('payBtn');
+
+  function updateTimer(){
+    var diff = Math.floor((expiresAt - Date.now()) / 1000);
+    if(diff <= 0){
+      timerEl.textContent = '00:00';
+      timerEl.style.color = 'var(--accent)';
+      payBtn.disabled = true;
+      payBtn.innerHTML = '<i class="fas fa-times mr-2"></i>Session Expired';
+      clearInterval(timerInterval);
+      // Auto-submit cancel after 3s so locks are released
+      setTimeout(function(){
+        document.getElementById('cancelForm').submit();
+      }, 3000);
+      return;
+    }
+    var m = Math.floor(diff / 60);
+    var s = diff % 60;
+    timerEl.textContent = (m<10?'0':'')+m + ':' + (s<10?'0':'')+s;
+    if(diff < 30) timerEl.style.color = 'var(--accent)';
+  }
+  updateTimer();
+  var timerInterval = setInterval(updateTimer, 1000);
+
+  /* ── Razorpay options ────────────────────────────── */
+  var options = {
+    key:         "{{ razorpay_key }}",
+    amount:      {{ amount_paise }},          // in paise – read from server
+    currency:    "INR",
+    name:        "CineVerse",
+    description: "{{ order.theater.movie.name }} – {{ seats|length }} seat(s)",
+    order_id:    "{{ order.razorpay_order_id }}",
+
+    /* ── Payment successful callback ─────────────────────────────────────
+       We do NOT trust this callback as proof of payment.
+       We only collect the IDs here and POST them to /payment/verify/
+       where the server re-validates the HMAC-SHA256 signature.
+    ─────────────────────────────────────────────────────────────────── */
+    handler: function(response){
+      payBtn.disabled = true;
+      payBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Verifying…';
+
+      document.getElementById('f_order_id').value   = response.razorpay_order_id;
+      document.getElementById('f_payment_id').value = response.razorpay_payment_id;
+      document.getElementById('f_signature').value  = response.razorpay_signature;
+      document.getElementById('verifyForm').submit();
+    },
+
+    prefill: {
+      name:  "{{ request.user.get_full_name|default:request.user.username }}",
+      email: "{{ request.user.email }}",
+    },
+
+    theme: { color: '#e50914' },
+
+    /* ── Modal dismissed / payment failed ────────────────────────────────
+       Seats are NOT released here – we give the user a chance to retry.
+       They must explicitly click "Cancel & Release Seats".
+       Razorpay will also send a payment.failed webhook which releases
+       locks server-side after a short delay.
+    ─────────────────────────────────────────────────────────────────── */
+    modal: {
+      ondismiss: function(){
+        payBtn.disabled = false;
+        payBtn.innerHTML = '<i class="fas fa-lock mr-2"></i>Pay ₹{{ order.amount_rupees|floatformat:2 }} Securely';
+      }
+    },
+  };
+
+  var rzp = new Razorpay(options);
+
+  rzp.on('payment.failed', function(resp){
+    console.error('Payment failed:', resp.error);
+    payBtn.disabled = false;
+    payBtn.innerHTML = '<i class="fas fa-redo mr-2"></i>Retry Payment';
+  });
+
+  /* ── Open Razorpay on button click ───────────────── */
+  payBtn.addEventListener('click', function(){
+    if(!payBtn.disabled) rzp.open();
+  });
+
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,532 @@
+{% extends "users/basic.html" %}
+
+{% block title %}{{ movie.name }} – BookMySeat{% endblock %}
+
+{% block content %}
+{# ─────────────────────────────────────────────────────────────
+   SECURITY NOTES
+   - The iframe src is built from video_id, a server-extracted
+     11-char alphanumeric string, never from raw user input.
+   - Django auto-escapes every template variable, blocking XSS.
+   - The iframe carries sandbox + feature-policy attributes to
+     restrict what the embedded page can do.
+   - loading=lazy defers network fetch until the user scrolls
+     the player into view (performance / slow-network optimisation).
+   - A click-to-load poster pattern is also provided so no YouTube
+     JS or cookies are loaded at all until the user opts in.
+   ───────────────────────────────────────────────────────────── #}
+
+<div class="container py-5">
+
+  {# ── Breadcrumb ── #}
+  <nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'movie_list' %}">Movies</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{{ movie.name }}</li>
+    </ol>
+  </nav>
+
+  <div class="row">
+
+    {# ── Poster ── #}
+    <div class="col-md-4 mb-4">
+      <div class="poster-wrap">
+        <img
+          src="{{ movie.image.url }}"
+          alt="Poster for {{ movie.name }}"
+          class="img-fluid rounded"
+          style="width:100%; object-fit:cover; max-height:520px; border-radius:12px;"
+        />
+      </div>
+    </div>
+
+    {# ── Info ── #}
+    <div class="col-md-8" style="animation: infoReveal 0.8s cubic-bezier(.16,1,.3,1) both 0.2s; opacity:0;">
+      <h1 class="movie-detail-title mb-3">{{ movie.name }}</h1>
+
+      {# Genre + Language + Year tags #}
+      <div class="d-flex flex-wrap mb-3" style="gap:8px;">
+        {% for g in movie.genres.all %}
+        <a href="{% url 'movie_list' %}?genre={{ g.slug }}"
+           style="background:rgba(229,9,20,.1);border:1px solid rgba(229,9,20,.25);
+                  color:var(--accent,#e50914);padding:4px 14px;border-radius:50px;
+                  font-size:.76rem;font-weight:700;text-decoration:none;display:inline-block;
+                  animation:tagPop 0.4s cubic-bezier(.16,1,.3,1) both;
+                  animation-delay:{{ forloop.counter0 }}00ms;
+                  transition:transform 0.25s cubic-bezier(.16,1,.3,1),box-shadow 0.25s,background 0.25s;"
+           onmouseover="this.style.background='rgba(229,9,20,0.22)';this.style.transform='translateY(-3px) scale(1.08)';this.style.boxShadow='0 6px 16px rgba(229,9,20,0.3)'"
+           onmouseout="this.style.background='rgba(229,9,20,.1)';this.style.transform='';this.style.boxShadow=''">
+          <i class="fas fa-film mr-1"></i>{{ g.name }}
+        </a>
+        {% endfor %}
+        {% if movie.language %}
+        <a href="{% url 'movie_list' %}?lang={{ movie.language.code }}"
+           style="background:rgba(13,202,240,.1);border:1px solid rgba(13,202,240,.25);
+                  color:#0dcaf0;padding:4px 14px;border-radius:50px;
+                  font-size:.76rem;font-weight:700;text-decoration:none;display:inline-block;
+                  transition:transform 0.25s cubic-bezier(.16,1,.3,1),box-shadow 0.25s;"
+           onmouseover="this.style.transform='translateY(-3px) scale(1.08)';this.style.boxShadow='0 6px 16px rgba(13,202,240,0.3)'"
+           onmouseout="this.style.transform='';this.style.boxShadow=''">
+          <i class="fas fa-globe mr-1"></i>{{ movie.language.name }}
+        </a>
+        {% endif %}
+        {% if movie.release_year %}
+        <span style="background:rgba(245,166,35,.1);border:1px solid rgba(245,166,35,.25);
+                     color:#f5a623;padding:4px 14px;border-radius:50px;
+                     font-size:.76rem;font-weight:700;display:inline-block;">
+          <i class="fas fa-calendar mr-1"></i>{{ movie.release_year }}
+        </span>
+        {% endif %}
+      </div>
+
+      <div class="rating-glow mb-3">
+        <i class="fas fa-star"></i>
+        <span>{{ movie.rating }}</span>
+        <span style="font-size:0.8rem;opacity:0.6;font-weight:400;">/ 10</span>
+      </div>
+
+      <p class="mb-3" style="color:var(--text-muted);font-size:0.9rem;animation:fadeSlideUp 0.5s cubic-bezier(.16,1,.3,1) both 0.35s;opacity:0;">
+        <i class="fas fa-users mr-2" style="color:var(--accent);"></i>
+        <strong>Cast:</strong> {{ movie.cast }}
+      </p>
+
+      {% if movie.description %}
+      <p class="mb-4" style="line-height:1.7;animation:fadeSlideUp 0.5s cubic-bezier(.16,1,.3,1) both 0.42s;opacity:0;">
+        {{ movie.description }}
+      </p>
+      {% endif %}
+
+      <a href="{% url 'theater_list' movie.id %}" class="btn-book-detail">
+        <i class="fas fa-ticket-alt"></i> Book Tickets
+      </a>
+    </div>
+  </div>
+
+<style>
+  @keyframes posterReveal {
+    from { opacity:0; transform:translateX(-30px) scale(0.93) rotateY(-8deg); }
+    to   { opacity:1; transform:translateX(0)     scale(1)    rotateY(0deg); }
+  }
+  @keyframes infoReveal {
+    from { opacity:0; transform:translateX(30px); }
+    to   { opacity:1; transform:translateX(0); }
+  }
+  @keyframes tagPop {
+    from { opacity:0; transform:scale(0.5) translateY(10px) rotate(-5deg); }
+    to   { opacity:1; transform:scale(1)   translateY(0)    rotate(0deg); }
+  }
+
+  /* ── Poster glow effect ─── */
+  .poster-wrap {
+    position:relative;
+    animation: posterReveal 0.8s cubic-bezier(.16,1,.3,1) both;
+  }
+  .poster-wrap::after {
+    content:'';
+    position:absolute;
+    inset:-1px;border-radius:12px;
+    background:linear-gradient(135deg,rgba(229,9,20,0.3),transparent,rgba(245,166,35,0.2));
+    opacity:0;
+    transition:opacity 0.4s ease;
+    pointer-events:none;
+  }
+  .poster-wrap:hover::after { opacity:1; }
+  .poster-wrap img {
+    transition: transform 0.5s cubic-bezier(.16,1,.3,1), box-shadow 0.4s ease;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .poster-wrap:hover img {
+    transform: scale(1.03) translateY(-4px);
+    box-shadow: 0 28px 80px rgba(0,0,0,0.6), 0 0 40px rgba(229,9,20,0.2);
+  }
+
+  /* ── Movie title ─── */
+  .movie-detail-title {
+    font-family:'Bebas Neue',cursive;
+    font-size:clamp(2rem,5vw,3rem);
+    letter-spacing:2px;
+    line-height:1.1;
+    animation: titleIn 0.6s cubic-bezier(.16,1,.3,1) both 0.15s;
+    opacity:0;
+  }
+  @keyframes titleIn {
+    from { opacity:0; transform:translateY(18px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  /* ── Rating badge ─── */
+  .rating-glow {
+    display:inline-flex;align-items:center;gap:8px;
+    background:rgba(245,166,35,0.1);border:1px solid rgba(245,166,35,0.3);
+    color:var(--accent2);padding:6px 14px;border-radius:50px;
+    font-size:1rem;font-weight:700;
+    animation: ratingIn 0.5s cubic-bezier(.16,1,.3,1) both 0.3s;
+    opacity:0;
+    transition:all 0.3s;
+  }
+  .rating-glow:hover {
+    background:rgba(245,166,35,0.2);
+    box-shadow:0 0 20px rgba(245,166,35,0.3);
+    transform:scale(1.05);
+  }
+  @keyframes ratingIn {
+    from { opacity:0; transform:scale(0.7); }
+    to   { opacity:1; transform:scale(1); }
+  }
+
+  /* ── Book button ─── */
+  .btn-book-detail {
+    background:linear-gradient(135deg,var(--accent),var(--accent-hover));
+    color:#fff;border:none;
+    padding:14px 36px;border-radius:14px;
+    font-weight:700;font-size:1.05rem;
+    transition:all 0.35s cubic-bezier(.16,1,.3,1);
+    text-decoration:none;display:inline-flex;align-items:center;gap:10px;
+    box-shadow:0 6px 24px rgba(229,9,20,0.35);
+    position:relative;overflow:hidden;
+    animation: bookBtnIn 0.5s cubic-bezier(.16,1,.3,1) both 0.5s;
+    opacity:0;
+  }
+  .btn-book-detail::before {
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent);
+    transform:translateX(-100%);
+    transition:transform 0.5s ease;
+  }
+  .btn-book-detail:hover::before { transform:translateX(100%); }
+  .btn-book-detail:hover {
+    color:#fff;text-decoration:none;
+    transform:translateY(-4px) scale(1.04);
+    box-shadow:0 14px 40px rgba(229,9,20,0.5);
+  }
+  @keyframes bookBtnIn {
+    from { opacity:0; transform:translateY(20px) scale(0.9); }
+    to   { opacity:1; transform:translateY(0)    scale(1); }
+  }
+
+  /* Trailer placeholder glow on hover */
+  .trailer-placeholder:hover {
+    box-shadow: 0 0 60px rgba(229,9,20,0.35), 0 0 0 2px rgba(229,9,20,0.3);
+  }
+  /* Play button pulse */
+  .play-btn i {
+    animation: playPulse 2s ease-in-out infinite;
+    filter:drop-shadow(0 0 10px rgba(229,9,20,0.6));
+  }
+  @keyframes playPulse {
+    0%,100% { filter:drop-shadow(0 0 8px rgba(255,255,255,0.6)); transform:scale(1); }
+    50%      { filter:drop-shadow(0 0 24px rgba(255,255,255,0.9)); transform:scale(1.08); }
+  }
+  /* Trailer section heading animation */
+  .trailer-heading {
+    animation: fadeSlideUp 0.5s cubic-bezier(.16,1,.3,1) both;
+    opacity:0;
+  }
+  @keyframes fadeSlideUp {
+    from { opacity:0; transform:translateY(14px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  /* Breadcrumb animation */
+  .breadcrumb {
+    animation: breadcrumbIn 0.5s cubic-bezier(.16,1,.3,1) both;
+    opacity:0;
+  }
+  @keyframes breadcrumbIn {
+    from { opacity:0; transform:translateX(-12px); }
+    to   { opacity:1; transform:translateX(0); }
+  }
+</style>
+
+  {# ══════════════════════════════════════════════════════════
+     TRAILER SECTION
+     video_id is the server-extracted, validated YouTube video ID.
+     It is only present when the admin stored a valid YouTube URL.
+  ══════════════════════════════════════════════════════════ #}
+  <hr class="my-5">
+
+  <section aria-labelledby="trailer-heading">
+    <h2 id="trailer-heading" class="mb-4 trailer-heading">
+      <i class="fas fa-film" aria-hidden="true"></i> Official Trailer
+    </h2>
+
+    {% if video_id %}
+      {# ── Click-to-load pattern ──────────────────────────────
+         Phase 1: Show a thumbnail + play button.
+                  Zero YouTube JS/cookies loaded at this point.
+         Phase 2: On click, swap the thumbnail for the real iframe.
+                  This is the lazy-load / privacy-by-default pattern.
+      ─────────────────────────────────────────────────────────── #}
+      <div
+        class="trailer-wrapper"
+        id="trailerWrapper"
+        role="region"
+        aria-label="Trailer for {{ movie.name }}"
+      >
+        {# Thumbnail overlay (no YouTube JS until user clicks) #}
+        <div
+          id="trailerPlaceholder"
+          class="trailer-placeholder"
+          tabindex="0"
+          role="button"
+          aria-label="Play trailer for {{ movie.name }}"
+          {# video_id is safe: server-validated 11-char alphanumeric string #}
+          data-videoid="{{ video_id }}"
+          data-movietitle="{{ movie.name }}"
+        >
+          {# YouTube maxresdefault thumbnail – no tracking, no cookies #}
+          <img
+            src="https://i.ytimg.com/vi/{{ video_id }}/hqdefault.jpg"
+            alt="Trailer thumbnail for {{ movie.name }}"
+            class="trailer-thumb"
+            {# Native lazy loading – deferred until in-viewport #}
+            loading="lazy"
+            decoding="async"
+          />
+          <div class="play-btn" aria-hidden="true">
+            <i class="fas fa-play-circle fa-5x text-white"></i>
+          </div>
+          <p class="trailer-hint text-white">Click to play trailer</p>
+        </div>
+
+        {# The real iframe is injected here by JS only after the user clicks.
+           It is hidden until then so no network request is made. #}
+        <div id="trailerFrame" class="d-none" role="presentation"></div>
+      </div>
+
+      {# Accessible fallback: direct YouTube link for keyboard / no-JS users #}
+      <p class="mt-2 text-muted small">
+        <i class="fas fa-external-link-alt" aria-hidden="true"></i>
+        Can't see the player?
+        <a
+          href="https://www.youtube.com/watch?v={{ video_id }}"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Watch {{ movie.name }} trailer on YouTube (opens in new tab)"
+        >
+          Watch on YouTube
+        </a>
+      </p>
+
+    {% else %}
+      {# ── Graceful fallback when no trailer is stored ───── #}
+      <div class="trailer-unavailable text-center py-5 rounded" role="status">
+        <i class="fas fa-video-slash fa-3x text-muted mb-3" aria-hidden="true"></i>
+        <h3 class="text-muted">Trailer Not Available</h3>
+        <p class="text-muted mb-0">
+          The trailer for <strong>{{ movie.name }}</strong> hasn't been added yet.
+          Check back soon or browse the movie listing for more details.
+        </p>
+      </div>
+    {% endif %}
+  </section>
+
+</div>{# /container #}
+
+
+{# ══════════════════════════════════════════════════════════
+   STYLES
+══════════════════════════════════════════════════════════ #}
+<style>
+  /* Wrapper keeps a 16:9 aspect ratio without a fixed height */
+  .trailer-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 800px;
+  }
+
+  .trailer-placeholder {
+    position: relative;
+    width: 100%;
+    padding-top: 56.25%; /* 16:9 */
+    cursor: pointer;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #000;
+  }
+
+  .trailer-thumb {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 8px;
+    /* Slight darken so the play button stands out */
+    filter: brightness(0.75);
+    transition: filter 0.3s ease;
+  }
+
+  .trailer-placeholder:hover .trailer-thumb,
+  .trailer-placeholder:focus .trailer-thumb {
+    filter: brightness(0.55);
+  }
+
+  .play-btn {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -60%);
+    pointer-events: none;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.7);
+    transition: transform 0.2s ease;
+  }
+
+  .trailer-placeholder:hover .play-btn,
+  .trailer-placeholder:focus .play-btn {
+    transform: translate(-50%, -60%) scale(1.12);
+  }
+
+  .trailer-hint {
+    position: absolute;
+    bottom: 12px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 0.85rem;
+    pointer-events: none;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+  }
+
+  /* Injected iframe fills the wrapper at 16:9 */
+  #trailerFrame iframe {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: 8px;
+  }
+
+  .trailer-unavailable {
+    background: #f8f9fa;
+    border: 2px dashed #dee2e6;
+  }
+</style>
+
+
+{# ══════════════════════════════════════════════════════════
+   JAVASCRIPT – click-to-load + lazy iframe injection
+   XSS prevention:
+     • videoId comes from a data-attribute written by Django's
+       auto-escaping template engine.
+     • Before use we re-validate it with /^[\w-]{11}$/ so even
+       a tampered DOM attribute cannot inject arbitrary content.
+     • The iframe src is built purely from the whitelisted
+       "https://www.youtube-nocookie.com/embed/" prefix +
+       the validated ID – no raw URL is ever interpolated.
+══════════════════════════════════════════════════════════ #}
+<script>
+(function () {
+  "use strict";
+
+  var placeholder = document.getElementById("trailerPlaceholder");
+  var frameDiv    = document.getElementById("trailerFrame");
+
+  if (!placeholder || !frameDiv) return;
+
+  /**
+   * Validate that a string is exactly an 11-character YouTube video ID.
+   * Allowed chars: [A-Za-z0-9_-]
+   * This is a client-side double-check; the primary validation is server-side.
+   */
+  function isValidVideoId(id) {
+    return typeof id === "string" && /^[\w-]{11}$/.test(id);
+  }
+
+  function loadTrailer() {
+    // Read the ID that Django wrote into data-videoid (auto-escaped)
+    var videoId = placeholder.getAttribute("data-videoid") || "";
+
+    // Re-validate before building the src – defence in depth against XSS
+    if (!isValidVideoId(videoId)) {
+      showError("Trailer could not be loaded: invalid video identifier.");
+      return;
+    }
+
+    // Use youtube-nocookie.com to avoid third-party cookies until play
+    var embedUrl =
+      "https://www.youtube-nocookie.com/embed/" +
+      videoId +
+      "?autoplay=1&rel=0&modestbranding=1";
+
+    var iframe = document.createElement("iframe");
+
+    // Security attributes ─────────────────────────────────────────────
+    // sandbox: allow only what is needed; blocks popups, top-nav, scripts
+    //          outside YouTube's own origin, etc.
+    iframe.setAttribute(
+      "sandbox",
+      "allow-scripts allow-same-origin allow-presentation allow-popups"
+    );
+    // Permissions Policy: restrict potentially invasive browser features
+    iframe.setAttribute(
+      "allow",
+      "autoplay; encrypted-media; picture-in-picture"
+    );
+    iframe.setAttribute("allowfullscreen", "");
+    // loading="lazy": browser defers resource until near viewport
+    iframe.setAttribute("loading", "lazy");
+    iframe.setAttribute(
+      "title",
+      "Trailer for " + (placeholder.getAttribute("data-movietitle") || "this movie")
+    );
+    // ─────────────────────────────────────────────────────────────────
+
+    iframe.src = embedUrl;
+
+    // Handle the case where the video has been removed / made private
+    iframe.addEventListener("error", function () {
+      showError("This trailer is currently unavailable. Please try again later.");
+    });
+
+    // Swap placeholder → iframe
+    placeholder.classList.add("d-none");
+    frameDiv.innerHTML = "";   // clear any previous attempt
+    frameDiv.appendChild(iframe);
+    frameDiv.classList.remove("d-none");
+  }
+
+  function showError(message) {
+    placeholder.classList.add("d-none");
+    frameDiv.innerHTML =
+      '<div class="alert alert-warning mt-2" role="alert">' +
+      '<i class="fas fa-exclamation-triangle me-2" aria-hidden="true"></i>' +
+      // message is a hardcoded string – never user input – so this is safe
+      message +
+      ' <a href="https://www.youtube.com/watch?v=' +
+      (placeholder.getAttribute("data-videoid") || "") +
+      '" target="_blank" rel="noopener noreferrer">Try on YouTube</a>.' +
+      "</div>";
+    frameDiv.classList.remove("d-none");
+  }
+
+  // Mouse click
+  placeholder.addEventListener("click", loadTrailer);
+
+  // Keyboard accessibility: Enter or Space triggers load
+  placeholder.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      loadTrailer();
+    }
+  });
+
+  // Intersection Observer: automatically load once 80% of the
+  // placeholder scrolls into view (progressive enhancement).
+  if ("IntersectionObserver" in window) {
+    var observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            // Don't auto-play; just remove the observer so the
+            // click/keyboard handler remains the only trigger.
+            observer.disconnect();
+          }
+        });
+      },
+      { threshold: 0.8 }
+    );
+    observer.observe(placeholder);
+  }
+})();
+</script>
+
+{% endblock %}

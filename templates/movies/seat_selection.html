@@ -1,0 +1,624 @@
+{% extends "users/basic.html" %}
+{% block title %}Select Seats – {{ theaters.movie.name }} – CineVerse{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ── Page header ─────────────────────────────────── */
+  .seat-hero {
+    background: linear-gradient(135deg, var(--bg) 0%, var(--bg3) 100%);
+    padding: 36px 0 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .seat-hero::before {
+    content:'';position:absolute;inset:0;
+    background:radial-gradient(ellipse at 20% 60%,rgba(229,9,20,0.09) 0%,transparent 60%);
+  }
+  .seat-hero-title {
+    font-family:'Bebas Neue',cursive;
+    font-size:clamp(1.8rem,4vw,2.8rem);
+    letter-spacing:2px;
+    position:relative;z-index:1;
+  }
+  .seat-hero-meta { color:var(--text-muted);font-size:0.88rem;position:relative;z-index:1; }
+
+  /* ── Countdown banner ────────────────────────────── */
+  .countdown-banner {
+    background:linear-gradient(135deg,rgba(245,166,35,0.12),rgba(229,9,20,0.08));
+    border:1px solid rgba(245,166,35,0.3);
+    border-radius:14px;padding:14px 20px;
+    display:flex;align-items:center;gap:12px;margin-bottom:20px;
+  }
+  .countdown-icon {
+    width:40px;height:40px;background:rgba(245,166,35,0.15);
+    border-radius:10px;display:flex;align-items:center;justify-content:center;
+    color:var(--accent2);font-size:1.1rem;flex-shrink:0;
+  }
+  .countdown-num {
+    font-family:'Bebas Neue',cursive;font-size:1.6rem;color:var(--accent2);line-height:1;
+  }
+  .countdown-banner.expired { background:rgba(229,9,20,0.1);border-color:rgba(229,9,20,0.3); }
+  .countdown-banner.expired .countdown-icon { background:rgba(229,9,20,0.15);color:var(--accent); }
+  .countdown-banner.expired .countdown-num  { color:var(--accent); }
+
+  /* ── Error alert ─────────────────────────────────── */
+  .error-alert {
+    background:rgba(229,9,20,0.08);border:1px solid rgba(229,9,20,0.25);
+    border-left:4px solid var(--accent);border-radius:12px;
+    padding:14px 18px;color:var(--text);font-size:0.88rem;margin-bottom:20px;
+    display:flex;align-items:flex-start;gap:10px;
+  }
+  .error-alert i { color:var(--accent);margin-top:2px;flex-shrink:0; }
+
+  /* ── Booking panel ───────────────────────────────── */
+  .booking-panel {
+    background:var(--card-bg);border:1px solid var(--card-border);
+    border-radius:20px;overflow:hidden;box-shadow:var(--shadow);
+  }
+  .panel-header {
+    padding:20px 24px;border-bottom:1px solid var(--card-border);
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+  }
+  .panel-header h4 { margin:0;font-size:1.05rem;font-weight:700; }
+  .format-pills { display:flex;gap:8px;flex-wrap:wrap; }
+  .format-pill {
+    background:var(--bg2);border:1px solid var(--card-border);
+    color:var(--text-muted);padding:4px 12px;border-radius:50px;font-size:0.75rem;font-weight:600;
+  }
+
+  /* ── Screen ──────────────────────────────────────── */
+  .cinema-screen-wrap { padding:28px 24px 8px;text-align:center; }
+  .cinema-screen {
+    background:linear-gradient(180deg,rgba(255,255,255,0.18) 0%,transparent 100%);
+    border:2px solid rgba(255,255,255,0.15);border-bottom:none;
+    border-radius:50% 50% 0 0/20px 20px 0 0;padding:10px 60px;
+    display:inline-block;color:var(--text-muted);font-size:0.72rem;letter-spacing:5px;
+    text-transform:uppercase;min-width:280px;max-width:480px;width:60%;
+    box-shadow:0 -4px 30px rgba(255,255,255,0.04);
+    animation: screenGlow 3s ease-in-out infinite alternate,
+               screenEntrance 0.8s cubic-bezier(.16,1,.3,1) both 0.3s;
+    opacity:0;
+    position:relative;
+  }
+  .cinema-screen::before {
+    content:'';
+    position:absolute;
+    inset:-2px;border-radius:inherit;
+    background:linear-gradient(180deg,rgba(255,255,255,0.06),transparent);
+    pointer-events:none;
+  }
+  @keyframes screenEntrance {
+    from { opacity:0; transform:scaleX(0.4); }
+    to   { opacity:1; transform:scaleX(1); }
+  }
+  @keyframes screenGlow {
+    from { box-shadow:0 -4px 20px rgba(255,255,255,0.04), 0 -20px 60px rgba(229,9,20,0.04); }
+    to   { box-shadow:0 -4px 50px rgba(255,255,255,0.14), 0 -20px 80px rgba(229,9,20,0.12); }
+  }
+
+  /* ── Seat ────────────────────────────────────────── */
+  .seat-grid-wrap { padding:20px 24px; }
+
+  /* Hide real checkbox */
+  .seat input[type=checkbox] { display:none; }
+
+  /* Seat = a label styled as a cinema chair */
+  .seat {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 36px;
+    margin: 4px;
+    border-radius: 8px 8px 4px 4px;
+    border: 1.5px solid var(--input-border);
+    background: var(--bg2);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.22s cubic-bezier(.16,1,.3,1);
+    position: relative;
+    user-select: none;
+    vertical-align: middle;
+    animation: seatEntrance 0.4s cubic-bezier(.16,1,.3,1) both;
+  }
+  /* Stagger seat entries */
+  .seat:nth-child(1){animation-delay:.02s} .seat:nth-child(2){animation-delay:.03s}
+  .seat:nth-child(3){animation-delay:.04s} .seat:nth-child(4){animation-delay:.05s}
+  .seat:nth-child(5){animation-delay:.06s} .seat:nth-child(6){animation-delay:.07s}
+  .seat:nth-child(7){animation-delay:.08s} .seat:nth-child(8){animation-delay:.09s}
+  @keyframes seatEntrance {
+    from { opacity:0; transform:scale(0.5) translateY(10px); }
+    to   { opacity:1; transform:scale(1)   translateY(0); }
+  }
+  .seat::before {
+    content:'';
+    position:absolute;top:-5px;left:4px;right:4px;height:5px;
+    background:var(--bg2);border-radius:4px 4px 0 0;
+    border:1.5px solid var(--input-border);border-bottom:none;
+    transition:background 0.22s,border-color 0.22s;
+  }
+
+  /* Available – hover */
+  .seat.available:hover {
+    background:var(--accent);border-color:var(--accent);color:#fff;
+    transform:translateY(-5px) scale(1.15);
+    box-shadow:0 8px 20px rgba(229,9,20,0.45);
+  }
+  .seat.available:hover::before { background:var(--accent);border-color:var(--accent); }
+
+  /* Selected */
+  .seat.selected {
+    background: linear-gradient(135deg,#28a745,#20c997);
+    border-color:#1e7e34;color:#fff;
+    transform:translateY(-3px) scale(1.05);
+    box-shadow:0 6px 18px rgba(40,167,69,0.45);
+  }
+  .seat.selected::before { background:#28a745;border-color:#1e7e34; }
+
+  /* Booked */
+  .seat.booked {
+    background:var(--bg3);border-color:var(--card-border);
+    color:var(--text-muted);cursor:not-allowed;opacity:0.38;
+  }
+  .seat.booked::before { background:var(--bg3);border-color:var(--card-border); }
+
+  /* On-hold */
+  .seat.on-hold {
+    background:rgba(253,126,20,0.12);border-color:#fd7e14;
+    color:#fd7e14;cursor:not-allowed;
+    animation: onHoldPulse 2s ease-in-out infinite;
+  }
+  @keyframes onHoldPulse {
+    0%,100% { box-shadow:0 0 0 0 rgba(253,126,20,0); }
+    50%      { box-shadow:0 0 0 4px rgba(253,126,20,0.2); }
+  }
+  .seat.on-hold::before { background:rgba(253,126,20,0.12);border-color:#fd7e14; }
+
+  .seat-row {
+    display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
+    gap:2px;margin-bottom:4px;
+  }
+  .row-label {
+    width:22px;font-size:0.68rem;color:var(--text-muted);font-weight:700;
+    text-align:center;flex-shrink:0;margin-right:4px;
+  }
+  .aisle { width:18px;flex-shrink:0; }
+
+  /* ── Legend ──────────────────────────────────────── */
+  .seat-legend {
+    display:flex;justify-content:center;flex-wrap:wrap;gap:20px;
+    padding:16px 24px;border-top:1px solid var(--card-border);
+  }
+  .legend-item { display:flex;align-items:center;gap:8px;font-size:0.78rem;color:var(--text-muted); }
+  .legend-swatch {
+    width:26px;height:24px;border-radius:6px 6px 3px 3px;
+    border:1.5px solid var(--input-border);background:var(--bg2);
+    display:flex;align-items:center;justify-content:center;font-size:8px;flex-shrink:0;
+  }
+
+  /* ── Order summary ───────────────────────────────── */
+  .order-summary {
+    background:var(--card-bg);border:1px solid var(--card-border);
+    border-radius:20px;padding:24px;box-shadow:var(--shadow);
+    position:sticky;top:80px;
+    animation: summarySlideIn 0.6s cubic-bezier(.16,1,.3,1) both 0.25s;
+    opacity:0;
+  }
+  @keyframes summarySlideIn {
+    from { opacity:0; transform:translateX(24px); }
+    to   { opacity:1; transform:translateX(0); }
+  }
+  .order-summary h5 {
+    font-weight:700;margin-bottom:16px;padding-bottom:12px;
+    border-bottom:1px solid var(--card-border);display:flex;align-items:center;gap:8px;
+  }
+  .summary-row {
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:0.85rem;margin-bottom:10px;color:var(--text-muted);
+  }
+  .summary-row strong { color:var(--text); }
+  .chips-box {
+    display:flex;flex-wrap:wrap;gap:6px;
+    min-height:40px;background:var(--bg2);border:1px solid var(--card-border);
+    border-radius:10px;padding:8px;margin-bottom:16px;
+    transition: all 0.3s;
+  }
+  .seat-chip {
+    background: linear-gradient(135deg,rgba(40,167,69,0.12),rgba(32,201,151,0.08));
+    border:1px solid rgba(40,167,69,0.3);
+    color:#28a745;padding:3px 10px;border-radius:50px;font-size:0.75rem;font-weight:700;
+    animation: chipAppear 0.3s cubic-bezier(.16,1,.3,1) both;
+    transition: transform 0.2s;
+  }
+  .seat-chip:hover { transform:scale(1.08); }
+  @keyframes chipAppear {
+    from { opacity:0; transform:scale(0.5) rotate(-10deg); }
+    to   { opacity:1; transform:scale(1)   rotate(0deg); }
+  }
+  .empty-msg { color:var(--text-muted);font-size:0.8rem;padding:4px 0; }
+  .btn-confirm {
+    width:100%;
+    background:linear-gradient(135deg,#28a745,#20c997);
+    color:#fff;border:none;padding:15px;border-radius:14px;font-weight:700;font-size:1rem;
+    cursor:pointer;transition:all 0.35s cubic-bezier(.16,1,.3,1);
+    box-shadow:0 6px 24px rgba(40,167,69,0.3);
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    position:relative;overflow:hidden;
+  }
+  .btn-confirm::before {
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,0.18),transparent);
+    transform:translateX(-100%);
+    transition:transform 0.5s ease;
+  }
+  .btn-confirm:not(:disabled):hover::before { transform:translateX(100%); }
+  .btn-confirm:hover:not(:disabled) {
+    transform:translateY(-3px) scale(1.02);
+    box-shadow:0 12px 32px rgba(40,167,69,0.5);
+  }
+  .btn-confirm:disabled {
+    background:var(--bg3);box-shadow:none;cursor:not-allowed;color:var(--text-muted);
+  }
+  .btn-confirm:disabled::before { display:none; }
+  .lock-notice {
+    font-size:0.75rem;color:var(--text-muted);text-align:center;
+    margin-top:10px;display:flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .lock-notice i { color:#28a745; }
+
+  /* ── Booking panel entrance ─────────────────────── */
+  .booking-panel {
+    animation: panelSlideIn 0.6s cubic-bezier(.16,1,.3,1) both 0.1s;
+    opacity:0;
+  }
+  @keyframes panelSlideIn {
+    from { opacity:0; transform:translateX(-20px); }
+    to   { opacity:1; transform:translateX(0); }
+  }
+
+  /* ── Countdown pulse when low ────────────────────── */
+  .countdown-banner.urgent { animation: urgentPulse 0.8s ease-in-out infinite; }
+  @keyframes urgentPulse {
+    0%,100% { border-color:rgba(229,9,20,0.3); }
+    50%      { border-color:rgba(229,9,20,0.8); box-shadow:0 0 20px rgba(229,9,20,0.2); }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Page header -->
+<div class="seat-hero">
+  <div class="container">
+    <nav aria-label="breadcrumb" style="margin-bottom:10px;">
+      <ol class="breadcrumb" style="background:transparent;padding:0;margin:0;font-size:0.8rem;">
+        <li class="breadcrumb-item">
+          <a href="/movies" style="color:var(--text-muted);text-decoration:none;">Movies</a>
+        </li>
+        <li class="breadcrumb-item">
+          <a href="{% url 'theater_list' theaters.movie.id %}"
+             style="color:var(--text-muted);text-decoration:none;">{{ theaters.movie.name }}</a>
+        </li>
+        <li class="breadcrumb-item active" style="color:var(--accent);">Select Seats</li>
+      </ol>
+    </nav>
+    <h1 class="seat-hero-title">{{ theaters.movie.name }}</h1>
+    <p class="seat-hero-meta">
+      <i class="fas fa-building mr-2" style="color:var(--accent);"></i>{{ theaters.name }}
+      &nbsp;&bull;&nbsp;
+      <i class="fas fa-clock mr-2" style="color:var(--accent);"></i>{{ theaters.time }}
+      &nbsp;&bull;&nbsp;
+      <i class="fas fa-chair mr-2" style="color:var(--accent);"></i>
+      {{ seats|length }} seats &nbsp;·&nbsp;
+      {% with available=0 %}
+        {% for s in seats %}{% if not s.is_booked %}{% endif %}{% endfor %}
+      {% endwith %}
+    </p>
+  </div>
+</div>
+
+<div class="container mt-4 mb-5">
+
+  <!-- Countdown banner -->
+  {% if lock_expires_in and lock_expires_in > 0 %}
+  <div class="countdown-banner" id="lockBanner">
+    <div class="countdown-icon"><i class="fas fa-clock"></i></div>
+    <div>
+      <div class="countdown-num" id="countdown">{{ lock_expires_in }}</div>
+      <div style="font-size:0.78rem;color:var(--text-muted);">seconds remaining on your hold</div>
+    </div>
+    <div style="margin-left:auto;font-size:0.82rem;color:var(--text-muted);">
+      Complete booking before time expires
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Error -->
+  {% if error %}
+  <div class="error-alert">
+    <i class="fas fa-exclamation-circle"></i>
+    <div>{{ error }}</div>
+  </div>
+  {% endif %}
+
+  <div class="row">
+
+    <!-- LEFT: Seat map -->
+    <div class="col-lg-8 mb-4">
+      <div class="booking-panel">
+
+        <div class="panel-header">
+          <h4><i class="fas fa-couch mr-2" style="color:var(--accent);"></i>Choose Your Seats</h4>
+          <div class="format-pills">
+            <span class="format-pill">2D</span>
+            <span class="format-pill">3D</span>
+            <span class="format-pill">IMAX</span>
+          </div>
+        </div>
+
+        <!-- Screen graphic -->
+        <div class="cinema-screen-wrap">
+          <div class="cinema-screen">S C R E E N</div>
+        </div>
+
+        <!-- Seat form -->
+        <form method="POST" action="{% url 'book_seats' theaters.id %}" id="seatForm">
+          {% csrf_token %}
+
+          <div class="seat-grid-wrap">
+            {# ── Build rows of 8 seats, with a row label and centre aisle ── #}
+            {% for seat in seats %}
+              {# Open a new row every 8 seats #}
+              {% if forloop.counter0|divisibleby:8 %}
+                {% if not forloop.first %}</div>{% endif %}
+                <div class="seat-row">
+                  {# Row label A, B, C… #}
+              {% endif %}
+
+              {# ── Render seat ── #}
+              {% if seat.is_booked %}
+                <span class="seat booked"
+                      title="Seat {{ seat.seat_number }} – already booked"
+                      aria-disabled="true">{{ seat.seat_number }}</span>
+
+              {% elif seat.locked_by_other %}
+                <span class="seat on-hold"
+                      title="Seat {{ seat.seat_number }} – held by another user"
+                      aria-disabled="true">{{ seat.seat_number }}</span>
+
+              {% else %}
+                {# Clickable available seat — label wraps hidden checkbox #}
+                <label class="seat available {% if seat.locked_by_me %}selected{% endif %}"
+                       id="lbl-{{ seat.id }}"
+                       title="Seat {{ seat.seat_number }}"
+                       aria-label="Select seat {{ seat.seat_number }}">
+                  <input type="checkbox"
+                         name="seats"
+                         value="{{ seat.id }}"
+                         id="chk-{{ seat.id }}"
+                         {% if seat.locked_by_me %}checked{% endif %}/>
+                  {{ seat.seat_number }}
+                </label>
+              {% endif %}
+
+              {# Close last row #}
+              {% if forloop.last %}</div>{% endif %}
+            {% empty %}
+              <div style="padding:24px;text-align:center;color:var(--text-muted);">
+                No seats found for this theater.
+              </div>
+            {% endfor %}
+          </div>
+
+          <!-- Legend -->
+          <div class="seat-legend">
+            <div class="legend-item">
+              <div class="legend-swatch"></div> Available
+            </div>
+            <div class="legend-item">
+              <div class="legend-swatch" style="background:#28a745;border-color:#1e7e34;color:#fff;">✓</div> Selected
+            </div>
+            <div class="legend-item">
+              <div class="legend-swatch" style="background:rgba(253,126,20,0.15);border-color:#fd7e14;color:#fd7e14;">!</div> On Hold
+            </div>
+            <div class="legend-item">
+              <div class="legend-swatch" style="opacity:.45;">✗</div> Booked
+            </div>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+    <!-- RIGHT: Order summary -->
+    <div class="col-lg-4">
+      <div class="order-summary">
+        <h5>
+          <i class="fas fa-receipt" style="color:var(--accent);"></i>
+          Your Order
+        </h5>
+
+        <div class="summary-row">
+          <span>Movie</span>
+          <strong>{{ theaters.movie.name }}</strong>
+        </div>
+        <div class="summary-row">
+          <span>Theater</span>
+          <strong>{{ theaters.name }}</strong>
+        </div>
+        <div class="summary-row">
+          <span>Showtime</span>
+          <strong>{{ theaters.time|date:"d M Y, H:i" }}</strong>
+        </div>
+        <div class="summary-row" style="margin-bottom:6px;">
+          <span>Seats selected</span>
+          <strong id="seatCount">0</strong>
+        </div>
+
+        <div class="chips-box" id="chipsBox">
+          <span class="empty-msg" id="emptyMsg">No seats selected yet</span>
+        </div>
+
+        <button type="submit"
+                form="seatForm"
+                class="btn-confirm"
+                id="bookBtn"
+                disabled>
+          <i class="fas fa-lock"></i>
+          <span id="btnText">Select seats first</span>
+        </button>
+
+        <div class="lock-notice">
+          {% if payment_enabled %}
+          <i class="fas fa-credit-card" style="color:var(--accent);"></i>
+          You'll be taken to secure payment next
+          {% else %}
+          <i class="fas fa-shield-alt"></i>
+          Seats are protected against double-booking
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  "use strict";
+
+  /* ─── Track selected seats {id: label} ─────────────── */
+  var selected = {};
+
+  /* ─── Wire up each available seat label ─────────────── */
+  document.querySelectorAll('label.seat.available').forEach(function (lbl) {
+    var chk = lbl.querySelector('input[type=checkbox]');
+    if (!chk) return;
+
+    /* Pre-populate from server state (locked_by_me) */
+    if (chk.checked) {
+      selected[chk.value] = lbl.textContent.trim();
+    }
+
+    lbl.addEventListener('click', function (e) {
+      /* Let the browser toggle the checkbox first */
+      setTimeout(function () {
+        if (chk.checked) {
+          lbl.classList.add('selected');
+          lbl.classList.remove('available');
+          selected[chk.value] = lbl.textContent.trim();
+          /* Pop animation on select */
+          lbl.animate([
+            { transform:'scale(1)' },
+            { transform:'scale(1.3)' },
+            { transform:'scale(1)' }
+          ], { duration: 220, easing:'cubic-bezier(.16,1,.3,1)' });
+        } else {
+          lbl.classList.remove('selected');
+          lbl.classList.add('available');
+          delete selected[chk.value];
+        }
+        updateSummary();
+      }, 0);
+    });
+  });
+
+  /* ─── Update order summary panel ────────────────────── */
+  function updateSummary () {
+    var ids    = Object.keys(selected);
+    var count  = ids.length;
+    var chips  = document.getElementById('chipsBox');
+    var empty  = document.getElementById('emptyMsg');
+    var cntEl  = document.getElementById('seatCount');
+    var btn    = document.getElementById('bookBtn');
+    var btnTxt = document.getElementById('btnText');
+
+    cntEl.textContent = count;
+
+    if (count === 0) {
+      if (empty) empty.style.display = '';
+      /* remove old chips */
+      chips.querySelectorAll('.seat-chip').forEach(function (c) { c.remove(); });
+      btn.disabled    = true;
+      btnTxt.textContent = 'Select seats first';
+    } else {
+      if (empty) empty.style.display = 'none';
+      chips.querySelectorAll('.seat-chip').forEach(function (c) { c.remove(); });
+      ids.forEach(function (id) {
+        var chip = document.createElement('span');
+        chip.className   = 'seat-chip';
+        chip.textContent = selected[id];
+        chips.appendChild(chip);
+      });
+      btn.disabled    = false;
+      btnTxt.textContent =
+        'Confirm & Book ' + count + ' Seat' + (count > 1 ? 's' : '');
+    }
+  }
+
+  /* Initialise with any pre-checked seats */
+  updateSummary();
+
+  /* ─── Countdown timer ────────────────────────────────── */
+  var banner = document.getElementById('lockBanner');
+  var cdEl   = document.getElementById('countdown');
+  var btn    = document.getElementById('bookBtn');
+
+  if (cdEl) {
+    var secs = parseInt(cdEl.textContent, 10);
+    var tick = setInterval(function () {
+      secs--;
+      if (secs <= 0) {
+        clearInterval(tick);
+        if (banner) {
+          banner.classList.add('expired');
+          banner.innerHTML =
+            '<div class="countdown-icon"><i class="fas fa-exclamation-triangle"></i></div>' +
+            '<div><div class="countdown-num">00</div>' +
+            '<div style="font-size:0.78rem;color:var(--text-muted);">' +
+            'Reservation expired – please re-select seats</div></div>';
+        }
+        btn.disabled = true;
+        document.getElementById('btnText').textContent = 'Reservation expired';
+      } else {
+        cdEl.textContent = secs;
+        // Turn urgent red under 30s
+        if(secs <= 30 && banner){
+          banner.classList.add('urgent');
+          cdEl.style.color = 'var(--accent)';
+        }
+      }
+    }, 1000);
+  }
+
+  /* ─── Release locks when user leaves without booking ─── */
+  var releaseUrl = "{% url 'release_locks' theaters.id %}";
+  var csrf = document.querySelector('[name=csrfmiddlewaretoken]');
+
+  function release () {
+    if (!csrf || !navigator.sendBeacon) return;
+    var fd = new FormData();
+    fd.append('csrfmiddlewaretoken', csrf.value);
+    navigator.sendBeacon(releaseUrl, fd);
+  }
+
+  window.addEventListener('pagehide',     release);
+  window.addEventListener('beforeunload', release);
+
+  /* Cancel release when the booking form is actually submitted */
+  var form = document.getElementById('seatForm');
+  if (form) {
+    form.addEventListener('submit', function () {
+      window.removeEventListener('pagehide',     release);
+      window.removeEventListener('beforeunload', release);
+    });
+  }
+
+})();
+</script>
+{% endblock %}

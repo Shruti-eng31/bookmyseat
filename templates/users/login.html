@@ -1,0 +1,228 @@
+{% extends "users/basic.html" %}
+{% block title %}Login – CineVerse{% endblock %}
+
+{% block extra_head %}
+<style>
+  .auth-page {
+    min-height: calc(100vh - 64px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 16px;
+    background: linear-gradient(135deg, var(--bg) 0%, var(--bg3) 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .auth-page::before {
+    content:'';
+    position:absolute;
+    top:-30%;left:-10%;
+    width:500px;height:500px;
+    background:radial-gradient(circle,rgba(229,9,20,0.1) 0%,transparent 70%);
+    border-radius:50%;
+    animation: floatOrb 10s ease-in-out infinite alternate;
+  }
+  @keyframes floatOrb {
+    to { transform: translate(40px, 30px) scale(1.1); }
+  }
+  .auth-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 24px;
+    padding: 40px;
+    width: 100%;
+    max-width: 440px;
+    box-shadow: var(--shadow), 0 0 60px rgba(229,9,20,0.08);
+    position: relative;
+    z-index: 1;
+    animation: authCardIn 0.6s cubic-bezier(.16,1,.3,1) both;
+  }
+  @keyframes authCardIn {
+    from { opacity:0; transform:translateY(32px) scale(0.95); }
+    to   { opacity:1; transform:translateY(0)    scale(1); }
+  }
+  /* Input focus glow animation */
+  .input-float input:focus {
+    animation: inputPulse 0.3s ease both;
+  }
+  @keyframes inputPulse {
+    0%  { box-shadow: 0 0 0 0px rgba(229,9,20,0.3); }
+    100%{ box-shadow: 0 0 0 3px rgba(229,9,20,0.15); }
+  }
+  /* Logo icon spin on load */
+  .auth-logo .brand-icon {
+    animation: logoSpin 0.7s cubic-bezier(.16,1,.3,1) both 0.1s;
+  }
+  @keyframes logoSpin {
+    from { opacity:0; transform: rotate(-180deg) scale(0.5); }
+    to   { opacity:1; transform: rotate(0deg)    scale(1); }
+  }
+  .auth-logo {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  .auth-logo .brand-icon {
+    width: 52px; height: 52px;
+    font-size: 1.4rem;
+    margin: 0 auto 10px;
+  }
+  .auth-logo h2 {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 1.8rem;
+    letter-spacing: 2px;
+    color: var(--text);
+  }
+  .auth-logo p {
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    margin: 0;
+  }
+  .auth-divider {
+    text-align: center;
+    margin: 24px 0;
+    position: relative;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+  .auth-divider::before, .auth-divider::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 42%;
+    height: 1px;
+    background: var(--card-border);
+  }
+  .auth-divider::before { left: 0; }
+  .auth-divider::after { right: 0; }
+  .input-float {
+    position: relative;
+    margin-bottom: 20px;
+  }
+  .input-float label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    display: block;
+  }
+  .input-float .input-icon {
+    position: absolute;
+    bottom: 12px;
+    left: 14px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    pointer-events: none;
+  }
+  .input-float input {
+    padding-left: 38px !important;
+  }
+  .toggle-pw {
+    position: absolute;
+    bottom: 8px;
+    right: 10px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px 8px;
+    font-size: 0.9rem;
+    transition: color 0.2s;
+  }
+  .toggle-pw:hover { color: var(--accent); }
+  .btn-auth {
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 13px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 6px 20px rgba(229,9,20,0.3);
+    margin-top: 8px;
+  }
+  .btn-auth:hover {
+    background: var(--accent-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(229,9,20,0.4);
+  }
+  .auth-footer-links {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  .auth-footer-links a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .auth-footer-links a:hover { text-decoration: underline; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+
+    <div class="auth-logo">
+      <div class="brand-icon"><i class="fas fa-film"></i></div>
+      <h2>Welcome Back</h2>
+      <p>Sign in to continue your movie experience</p>
+    </div>
+
+    <form method="POST" action="{% url 'login' %}">
+      {% csrf_token %}
+
+      <div class="input-float">
+        <label for="{{ form.username.id_for_label }}">Username</label>
+        <i class="fas fa-user input-icon"></i>
+        {{ form.username }}
+      </div>
+
+      <div class="input-float">
+        <label for="{{ form.password.id_for_label }}">Password</label>
+        <i class="fas fa-lock input-icon"></i>
+        {{ form.password }}
+        <button type="button" class="toggle-pw" id="togglePw" aria-label="Toggle password">
+          <i class="fas fa-eye" id="pwIcon"></i>
+        </button>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center mb-2" style="font-size:0.82rem;">
+        <label style="color:var(--text-muted);cursor:pointer;font-weight:400;margin:0;">
+          <input type="checkbox" style="margin-right:6px;width:auto;padding:0;border-radius:4px !important;"> Remember me
+        </label>
+        <a href="{% url 'password_reset' %}" style="color:var(--accent);text-decoration:none;font-weight:600;">Forgot password?</a>
+      </div>
+
+      <button type="submit" class="btn-auth">
+        <i class="fas fa-sign-in-alt mr-2"></i> Sign In
+      </button>
+    </form>
+
+    <div class="auth-divider">or</div>
+
+    <div class="auth-footer-links">
+      Don't have an account? <a href="{% url 'register' %}">Create one free</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var toggle = document.getElementById('togglePw');
+var icon   = document.getElementById('pwIcon');
+var pwField= document.getElementById('{{ form.password.id_for_label }}');
+if(toggle && pwField){
+  toggle.addEventListener('click', function(){
+    var isText = pwField.type === 'text';
+    pwField.type = isText ? 'password' : 'text';
+    icon.className = isText ? 'fas fa-eye' : 'fas fa-eye-slash';
+  });
+}
+</script>
+{% endblock %}

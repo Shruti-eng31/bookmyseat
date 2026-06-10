@@ -1,0 +1,568 @@
+{% extends "users/basic.html" %}
+{% block title %}Movies – CineVerse{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ── Hero ──────────────────────────────────── */
+.movies-hero {
+  background: linear-gradient(135deg,var(--bg) 0%,var(--bg3) 100%);
+  padding: 48px 0 32px;
+  position: relative;overflow:hidden;
+}
+.movies-hero::before {
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 30% 50%,rgba(229,9,20,0.1) 0%,transparent 60%);
+  animation: heroGlow 5s ease-in-out infinite alternate;
+}
+@keyframes heroGlow {
+  from { opacity:0.7; transform:scale(1); }
+  to   { opacity:1;   transform:scale(1.06); }
+}
+.movies-hero h1 {
+  font-family:'Bebas Neue',cursive;font-size:clamp(2rem,6vw,4rem);
+  letter-spacing:3px;position:relative;z-index:1;
+  animation: heroTitleIn 0.7s cubic-bezier(.16,1,.3,1) both;
+  opacity:0;
+}
+@keyframes heroTitleIn {
+  from { opacity:0; transform:translateY(-20px) skewY(-2deg); }
+  to   { opacity:1; transform:translateY(0)     skewY(0deg); }
+}
+.movies-hero p { color:var(--text-muted);position:relative;z-index:1;
+  animation: heroSubIn 0.6s cubic-bezier(.16,1,.3,1) both 0.15s; opacity:0;
+}
+@keyframes heroSubIn {
+  from { opacity:0; transform:translateX(-12px); }
+  to   { opacity:1; transform:translateX(0); }
+}
+
+/* ── Search bar ────────────────────────────── */
+.search-wrap {
+  background:var(--card-bg);border:1px solid var(--card-border);
+  border-radius:50px;display:flex;align-items:center;
+  padding:5px 5px 5px 18px;max-width:540px;
+  box-shadow:var(--shadow);position:relative;z-index:1;
+  transition:box-shadow .35s cubic-bezier(.16,1,.3,1),
+             border-color .35s ease;
+  animation: searchBarIn 0.6s cubic-bezier(.16,1,.3,1) both 0.2s;
+}
+@keyframes searchBarIn {
+  from { opacity:0; transform:translateY(-10px) scale(0.97); }
+  to   { opacity:1; transform:translateY(0)     scale(1); }
+}
+.search-wrap:focus-within {
+  box-shadow:var(--shadow),0 0 0 3px rgba(229,9,20,.2),
+             0 8px 32px rgba(229,9,20,0.12);
+  border-color:rgba(229,9,20,.3);
+}
+.search-wrap input {
+  flex:1;background:transparent !important;border:none !important;
+  color:var(--text) !important;font-size:.95rem;border-radius:0 !important;padding:0 !important;
+}
+.search-wrap input:focus { box-shadow:none !important; }
+.search-wrap button {
+  background:var(--accent);border:none;color:#fff;
+  padding:9px 20px;border-radius:50px;font-weight:600;cursor:pointer;
+  transition:all .3s;font-size:.85rem;white-space:nowrap;
+}
+.search-wrap button:hover { background:var(--accent-hover); }
+
+/* ── Layout ────────────────────────────────── */
+.filter-layout { display:flex;gap:24px;align-items:flex-start;margin-top:28px; }
+
+/* ── Sidebar ───────────────────────────────── */
+.filter-sidebar {
+  width:240px;flex-shrink:0;
+  background:var(--card-bg);border:1px solid var(--card-border);
+  border-radius:18px;padding:20px;
+  position:sticky;top:80px;max-height:calc(100vh - 100px);
+  overflow-y:auto;
+  animation: sidebarIn 0.6s cubic-bezier(.16,1,.3,1) both 0.1s;
+}
+@keyframes sidebarIn {
+  from { opacity:0; transform:translateX(-20px); }
+  to   { opacity:1; transform:translateX(0); }
+}
+.sidebar-title {
+  font-size:.78rem;font-weight:700;text-transform:uppercase;
+  letter-spacing:1px;color:var(--text-muted);margin-bottom:14px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.clear-link {
+  font-size:.7rem;color:var(--accent);text-decoration:none;font-weight:600;
+}
+.clear-link:hover { text-decoration:underline; }
+.filter-section { margin-bottom:22px; }
+.filter-section-label {
+  font-size:.82rem;font-weight:700;color:var(--text);
+  margin-bottom:10px;display:flex;align-items:center;gap:6px;
+}
+.filter-section-label i { color:var(--accent);font-size:.75rem; }
+
+/* Checkbox item */
+.filter-item {
+  display:flex;align-items:center;gap:8px;
+  padding:5px 0;cursor:pointer;
+  font-size:.82rem;color:var(--text-muted);
+  transition:color .2s;user-select:none;
+}
+.filter-item:hover { color:var(--text); }
+.filter-item input[type=checkbox] {
+  width:15px;height:15px;cursor:pointer;
+  accent-color:var(--accent);flex-shrink:0;
+  background:var(--bg2) !important;border:none !important;
+  border-radius:3px !important;padding:0 !important;
+}
+.filter-count {
+  margin-left:auto;font-size:.7rem;
+  background:var(--bg3);border-radius:50px;
+  padding:2px 7px;color:var(--text-muted);
+  font-weight:600;
+}
+.filter-item.active { color:var(--text);font-weight:600; }
+.filter-item.active .filter-count { background:rgba(229,9,20,.1);color:var(--accent); }
+
+/* Rating buttons */
+.rating-btns { display:flex;flex-wrap:wrap;gap:6px; }
+.rating-btn {
+  background:var(--bg2);border:1px solid var(--card-border);
+  color:var(--text-muted);padding:4px 12px;border-radius:50px;
+  font-size:.78rem;font-weight:600;cursor:pointer;
+  transition:all .2s;text-decoration:none;display:inline-block;
+}
+.rating-btn:hover, .rating-btn.active {
+  background:var(--accent);border-color:var(--accent);color:#fff;text-decoration:none;
+}
+
+/* ── Main content ──────────────────────────── */
+.movies-main { flex:1;min-width:0; }
+
+/* Sort + result bar */
+.result-bar {
+  display:flex;justify-content:space-between;align-items:center;
+  flex-wrap:wrap;gap:10px;margin-bottom:18px;
+}
+.result-count { font-size:.85rem;color:var(--text-muted); }
+.result-count strong { color:var(--text); }
+.sort-select {
+  background:var(--card-bg);border:1px solid var(--card-border);
+  color:var(--text);border-radius:10px;padding:7px 14px;
+  font-size:.82rem;font-weight:600;cursor:pointer;
+  transition:border-color .2s;
+}
+.sort-select:focus { border-color:var(--accent);outline:none; }
+
+/* Active filter tags */
+.active-tags { display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px; }
+.active-tag {
+  background:rgba(229,9,20,.1);border:1px solid rgba(229,9,20,.25);
+  color:var(--accent);padding:3px 10px;border-radius:50px;
+  font-size:.72rem;font-weight:700;display:flex;align-items:center;gap:5px;
+}
+.active-tag a { color:var(--accent);text-decoration:none;font-size:.7rem; }
+.active-tag a:hover { color:#fff; }
+
+/* Movie card */
+.movie-card {
+  background:var(--card-bg);border:1px solid var(--card-border);
+  border-radius:16px;overflow:hidden;
+  transition:transform 0.4s cubic-bezier(.16,1,.3,1),
+             box-shadow 0.4s ease,
+             border-color 0.3s ease;
+  display:block;color:var(--text);text-decoration:none;height:100%;
+  position:relative;
+}
+/* Card inner shimmer on hover */
+.movie-card::after {
+  content:'';
+  position:absolute;inset:0;
+  background:linear-gradient(135deg,transparent 40%,rgba(255,255,255,0.03) 50%,transparent 60%);
+  background-size:200% 200%;
+  transition:background-position 0.4s ease;
+  pointer-events:none;
+  border-radius:16px;
+}
+.movie-card:hover::after { background-position:100% 100%; }
+.movie-card:hover {
+  transform:translateY(-10px) scale(1.02);
+  box-shadow:0 24px 56px rgba(0,0,0,.42),0 0 30px rgba(229,9,20,.14),
+             0 0 0 1px rgba(229,9,20,.15);
+  border-color:rgba(229,9,20,.28);text-decoration:none;color:var(--text);
+}
+.movie-img { position:relative;height:260px;overflow:hidden; }
+.movie-img img { width:100%;height:100%;object-fit:cover;transition:transform .5s; }
+.movie-card:hover .movie-img img { transform:scale(1.07); }
+.movie-overlay {
+  position:absolute;inset:0;
+  background:linear-gradient(to top,rgba(0,0,0,.85) 0%,transparent 55%);
+  opacity:0;transition:opacity .3s;
+  display:flex;align-items:flex-end;padding:14px;
+}
+.movie-card:hover .movie-overlay { opacity:1; }
+.play-circle {
+  width:44px;height:44px;background:var(--accent);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1rem;color:#fff;margin:0 auto;
+  box-shadow:0 4px 16px rgba(229,9,20,.5);
+  transform:scale(.7);
+  transition:transform 0.3s cubic-bezier(.16,1,.3,1);
+  animation: playGlow 2.5s ease-in-out infinite;
+}
+@keyframes playGlow {
+  0%,100%{ box-shadow:0 4px 16px rgba(229,9,20,.5); }
+  50%     { box-shadow:0 4px 28px rgba(229,9,20,.85); }
+}
+.movie-card:hover .play-circle { transform:scale(1.1); }
+.rating-badge {
+  position:absolute;top:10px;right:10px;
+  background:rgba(0,0,0,.75);backdrop-filter:blur(6px);
+  color:#f5a623;padding:3px 9px;border-radius:50px;
+  font-size:.75rem;font-weight:700;display:flex;align-items:center;gap:3px;
+}
+.genre-tags {
+  position:absolute;top:10px;left:10px;
+  display:flex;flex-wrap:wrap;gap:4px;max-width:140px;
+}
+.genre-tag {
+  background:rgba(0,0,0,.7);color:#fff;
+  padding:2px 7px;border-radius:4px;font-size:.62rem;font-weight:700;
+  letter-spacing:.3px;text-transform:uppercase;backdrop-filter:blur(4px);
+}
+.movie-body { padding:12px 14px 6px; }
+.movie-title {
+  font-weight:700;font-size:.92rem;margin-bottom:3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.movie-meta { font-size:.72rem;color:var(--text-muted); }
+.movie-meta span { margin-right:8px; }
+.movie-footer {
+  padding:8px 14px 12px;display:flex;gap:7px;
+}
+.btn-info {
+  flex:1;background:transparent;border:1px solid var(--card-border);
+  color:var(--text-muted);padding:6px;border-radius:8px;
+  font-size:.76rem;font-weight:600;text-align:center;
+  transition:all .2s;text-decoration:none;
+}
+.btn-info:hover { border-color:var(--accent);color:var(--accent);text-decoration:none; }
+.btn-book-sm {
+  flex:2;background:var(--accent);border:none;color:#fff;
+  padding:6px;border-radius:8px;font-size:.78rem;font-weight:700;
+  text-align:center;transition:all .2s;text-decoration:none;
+  display:flex;align-items:center;justify-content:center;gap:5px;
+}
+.btn-book-sm:hover { background:var(--accent-hover);color:#fff;text-decoration:none;transform:scale(1.02); }
+
+/* Pagination */
+.pagination-wrap { display:flex;justify-content:center;gap:6px;margin-top:32px;flex-wrap:wrap; }
+.page-btn {
+  width:36px;height:36px;border-radius:9px;
+  background:var(--card-bg);border:1px solid var(--card-border);
+  color:var(--text-muted);font-size:.82rem;font-weight:600;
+  display:inline-flex;align-items:center;justify-content:center;
+  text-decoration:none;transition:all .2s;
+}
+.page-btn:hover, .page-btn.active {
+  background:var(--accent);border-color:var(--accent);color:#fff;text-decoration:none;
+}
+.page-btn.disabled { opacity:.35;pointer-events:none; }
+
+/* Empty state */
+.empty-state {
+  text-align:center;padding:64px 20px;color:var(--text-muted);
+}
+.empty-icon {
+  width:70px;height:70px;background:var(--card-bg);border:1px solid var(--card-border);
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  margin:0 auto 16px;font-size:1.8rem;
+}
+
+/* Mobile: collapse sidebar */
+@media (max-width:768px) {
+  .filter-layout { flex-direction:column; }
+  .filter-sidebar { width:100%;position:static;max-height:none; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Hero + search -->
+<div class="movies-hero">
+  <div class="container">
+    <h1 class="mb-1">
+      All <span style="color:var(--accent);">Movies</span>
+    </h1>
+    <p class="mb-4">
+      <strong style="color:var(--text);">{{ total_count }}</strong>
+      movie{{ total_count|pluralize }} found · Server-side filtering with DB-level aggregation
+    </p>
+
+    <form method="GET" action="{% url 'movie_list' %}" class="search-wrap" id="filterForm">
+      {# Preserve other filters when searching #}
+      {% for g in active_genres %}<input type="hidden" name="genre" value="{{ g }}">{% endfor %}
+      {% for l in active_langs  %}<input type="hidden" name="lang"  value="{{ l }}">{% endfor %}
+      {% if active_rating %}<input type="hidden" name="min_rating" value="{{ active_rating }}">{% endif %}
+      {% if active_sort   %}<input type="hidden" name="sort"        value="{{ active_sort }}">{% endif %}
+
+      <i class="fas fa-search mr-2" style="color:var(--text-muted);flex-shrink:0;"></i>
+      <input type="text" name="search" id="searchInput"
+             placeholder="Search movies, cast…"
+             value="{{ search }}" autocomplete="off"/>
+      <button type="submit"><i class="fas fa-arrow-right"></i></button>
+    </form>
+  </div>
+</div>
+
+<div class="container mt-3 pb-5">
+  <div class="filter-layout">
+
+    <!-- ════════════ SIDEBAR ════════════ -->
+    <aside class="filter-sidebar">
+      <div class="sidebar-title">
+        <span><i class="fas fa-sliders-h mr-2"></i>Filters</span>
+        <a href="{% url 'movie_list' %}{% if search %}?search={{ search }}{% endif %}"
+           class="clear-link">Clear all</a>
+      </div>
+
+      <!-- Genre filter -->
+      <div class="filter-section">
+        <div class="filter-section-label">
+          <i class="fas fa-film"></i> Genre
+        </div>
+        {% for g in genre_counts %}
+        <label class="filter-item {% if g.slug in active_genres %}active{% endif %}">
+          <input type="checkbox" name="genre" value="{{ g.slug }}"
+                 form="sidebarForm"
+                 {% if g.slug in active_genres %}checked{% endif %}
+                 onchange="submitSidebarForm()"/>
+          {{ g.name }}
+          <span class="filter-count">{{ g.movie_count }}</span>
+        </label>
+        {% empty %}
+        <p style="font-size:.78rem;color:var(--text-muted);">No genres found</p>
+        {% endfor %}
+      </div>
+
+      <!-- Language filter -->
+      <div class="filter-section">
+        <div class="filter-section-label">
+          <i class="fas fa-globe"></i> Language
+        </div>
+        {% for l in lang_counts %}
+        <label class="filter-item {% if l.code in active_langs %}active{% endif %}">
+          <input type="checkbox" name="lang" value="{{ l.code }}"
+                 form="sidebarForm"
+                 {% if l.code in active_langs %}checked{% endif %}
+                 onchange="submitSidebarForm()"/>
+          {{ l.name }}
+          <span class="filter-count">{{ l.movie_count }}</span>
+        </label>
+        {% empty %}
+        <p style="font-size:.78rem;color:var(--text-muted);">No languages found</p>
+        {% endfor %}
+      </div>
+
+      <!-- Rating filter -->
+      <div class="filter-section">
+        <div class="filter-section-label">
+          <i class="fas fa-star"></i> Min Rating
+        </div>
+        <div class="rating-btns">
+          {% for bucket in rating_buckets %}
+          <a href="?{% if search %}search={{ search }}&{% endif %}{% for g in active_genres %}genre={{ g }}&{% endfor %}{% for l in active_langs %}lang={{ l }}&{% endfor %}min_rating={{ bucket.min }}&sort={{ active_sort }}"
+             class="rating-btn {% if active_rating == bucket.min|stringformat:'g' %}active{% endif %}">
+            ★ {{ bucket.label }}
+            <span style="font-size:.65rem;opacity:.7;">({{ bucket.count }})</span>
+          </a>
+          {% endfor %}
+          {% if active_rating %}
+          <a href="?{% if search %}search={{ search }}&{% endif %}{% for g in active_genres %}genre={{ g }}&{% endfor %}{% for l in active_langs %}lang={{ l }}&{% endfor %}sort={{ active_sort }}"
+             class="rating-btn" style="color:var(--accent);background:rgba(229,9,20,.08);">✕ Clear</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Hidden sidebar form (submitted on checkbox change) -->
+      <form id="sidebarForm" method="GET" action="{% url 'movie_list' %}">
+        {% if search %}<input type="hidden" name="search" value="{{ search }}">{% endif %}
+        {% if active_rating %}<input type="hidden" name="min_rating" value="{{ active_rating }}">{% endif %}
+        <input type="hidden" name="sort" value="{{ active_sort }}">
+      </form>
+    </aside>
+
+    <!-- ════════════ MAIN ════════════ -->
+    <div class="movies-main">
+
+      <!-- Active filter tags -->
+      {% if active_genres or active_langs or active_rating or search %}
+      <div class="active-tags">
+        {% if search %}
+        <span class="active-tag">
+          <i class="fas fa-search" style="font-size:.65rem;"></i> "{{ search }}"
+          <a href="?{% for g in active_genres %}genre={{ g }}&{% endfor %}{% for l in active_langs %}lang={{ l }}&{% endfor %}{% if active_rating %}min_rating={{ active_rating }}&{% endif %}sort={{ active_sort }}">×</a>
+        </span>
+        {% endif %}
+        {% for g in active_genres %}
+        <span class="active-tag">
+          <i class="fas fa-film" style="font-size:.65rem;"></i> {{ g }}
+          <a href="?{% if search %}search={{ search }}&{% endif %}{% for g2 in active_genres %}{% if g2 != g %}genre={{ g2 }}&{% endif %}{% endfor %}{% for l in active_langs %}lang={{ l }}&{% endfor %}{% if active_rating %}min_rating={{ active_rating }}&{% endif %}sort={{ active_sort }}">×</a>
+        </span>
+        {% endfor %}
+        {% for l in active_langs %}
+        <span class="active-tag">
+          <i class="fas fa-globe" style="font-size:.65rem;"></i> {{ l }}
+          <a href="?{% if search %}search={{ search }}&{% endif %}{% for g in active_genres %}genre={{ g }}&{% endfor %}{% for l2 in active_langs %}{% if l2 != l %}lang={{ l2 }}&{% endif %}{% endfor %}{% if active_rating %}min_rating={{ active_rating }}&{% endif %}sort={{ active_sort }}">×</a>
+        </span>
+        {% endfor %}
+        {% if active_rating %}
+        <span class="active-tag">
+          <i class="fas fa-star" style="font-size:.65rem;"></i> ≥ {{ active_rating }}
+          <a href="?{% if search %}search={{ search }}&{% endif %}{% for g in active_genres %}genre={{ g }}&{% endfor %}{% for l in active_langs %}lang={{ l }}&{% endfor %}sort={{ active_sort }}">×</a>
+        </span>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <!-- Sort + result count bar -->
+      <div class="result-bar">
+        <div class="result-count">
+          Showing
+          <strong>{{ page_obj.start_index }}–{{ page_obj.end_index }}</strong>
+          of <strong>{{ total_count }}</strong> movies
+          {% if page_obj.paginator.num_pages > 1 %}
+          · Page <strong>{{ page_obj.number }}</strong> of <strong>{{ page_obj.paginator.num_pages }}</strong>
+          {% endif %}
+        </div>
+        <select class="sort-select" id="sortSelect" onchange="applySort(this.value)">
+          {% for val, label in sort_options %}
+          <option value="{{ val }}" {% if active_sort == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Movie grid -->
+      {% if movies %}
+      <div class="row g-3" id="movieGrid">
+        {% for movie in movies %}
+        <div class="col-6 col-sm-4 col-xl-3 reveal-card">
+          <a href="{% url 'movie_detail' movie.id %}" class="movie-card">
+            <div class="movie-img">
+              <img src="{{ movie.image.url }}" alt="{{ movie.name }}" loading="lazy"/>
+
+              <!-- Genre tags overlay -->
+              <div class="genre-tags">
+                {% for g in movie.genres.all|slice:":2" %}
+                <span class="genre-tag">{{ g.name }}</span>
+                {% endfor %}
+              </div>
+
+              <div class="rating-badge">
+                <i class="fas fa-star"></i> {{ movie.rating }}
+              </div>
+              <div class="movie-overlay">
+                <div style="width:100%;text-align:center;">
+                  <div class="play-circle"><i class="fas fa-play ml-1"></i></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="movie-body">
+              <div class="movie-title">{{ movie.name }}</div>
+              <div class="movie-meta">
+                {% if movie.language %}
+                <span><i class="fas fa-globe mr-1" style="color:var(--accent);"></i>{{ movie.language.name }}</span>
+                {% endif %}
+                {% if movie.release_year %}
+                <span><i class="fas fa-calendar mr-1" style="color:var(--accent);"></i>{{ movie.release_year }}</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="movie-footer">
+              <span class="btn-info"><i class="fas fa-info-circle"></i> Info</span>
+              <span class="btn-book-sm"><i class="fas fa-ticket-alt"></i> Book</span>
+            </div>
+          </a>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Pagination -->
+      {% if page_obj.paginator.num_pages > 1 %}
+      <div class="pagination-wrap">
+        {% if page_obj.has_previous %}
+        <a href="?{% if search %}search={{ search }}&{% endif %}{% for g in active_genres %}genre={{ g }}&{% endfor %}{% for l in active_langs %}lang={{ l }}&{% endfor %}{% if active_rating %}min_rating={{ active_rating }}&{% endif %}sort={{ active_sort }}&page={{ page_obj.previous_page_number }}"
+           class="page-btn"><i class="fas fa-chevron-left"></i></a>
+        {% else %}
+        <span class="page-btn disabled"><i class="fas fa-chevron-left"></i></span>
+        {% endif %}
+
+        {% for i in page_obj.paginator.page_range %}
+          {% if i == page_obj.number %}
+          <span class="page-btn active">{{ i }}</span>
+          {% elif i <= 3 or i >= page_obj.paginator.num_pages|add:"-2" or i >= page_obj.number|add:"-1" and i <= page_obj.number|add:"1" %}
+          <a href="?{% if search %}search={{ search }}&{% endif %}{% for g in active_genres %}genre={{ g }}&{% endfor %}{% for l in active_langs %}lang={{ l }}&{% endfor %}{% if active_rating %}min_rating={{ active_rating }}&{% endif %}sort={{ active_sort }}&page={{ i }}"
+             class="page-btn">{{ i }}</a>
+          {% elif i == 4 or i == page_obj.paginator.num_pages|add:"-3" %}
+          <span class="page-btn disabled">…</span>
+          {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+        <a href="?{% if search %}search={{ search }}&{% endif %}{% for g in active_genres %}genre={{ g }}&{% endfor %}{% for l in active_langs %}lang={{ l }}&{% endfor %}{% if active_rating %}min_rating={{ active_rating }}&{% endif %}sort={{ active_sort }}&page={{ page_obj.next_page_number }}"
+           class="page-btn"><i class="fas fa-chevron-right"></i></a>
+        {% else %}
+        <span class="page-btn disabled"><i class="fas fa-chevron-right"></i></span>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      {% else %}
+      <!-- Empty state -->
+      <div class="empty-state">
+        <div class="empty-icon"><i class="fas fa-film"></i></div>
+        <h4 style="color:var(--text);">No movies found</h4>
+        <p>Try adjusting your filters or search term.</p>
+        <a href="{% url 'movie_list' %}"
+           style="background:var(--accent);color:#fff;padding:10px 24px;border-radius:10px;text-decoration:none;font-weight:700;font-size:.88rem;display:inline-flex;align-items:center;gap:8px;margin-top:12px;">
+          <i class="fas fa-redo"></i> Clear Filters
+        </a>
+      </div>
+      {% endif %}
+
+    </div><!-- /movies-main -->
+  </div><!-- /filter-layout -->
+</div><!-- /container -->
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function(){
+  "use strict";
+
+  /* ── Apply sort: preserve all filters, change sort param ─ */
+  window.applySort = function(sortVal){
+    var url  = new URL(window.location.href);
+    url.searchParams.set('sort', sortVal);
+    url.searchParams.set('page', '1');
+    window.location.href = url.toString();
+  };
+
+  /* ── Submit sidebar form (checkboxes auto-submit on change) */
+  window.submitSidebarForm = function(){
+    document.getElementById('sidebarForm').submit();
+  };
+
+  /* ── Mobile: toggle sidebar visibility ─────────────────── */
+  var toggleBtn = document.getElementById('sidebarToggle');
+  var sidebar   = document.querySelector('.filter-sidebar');
+  if(toggleBtn && sidebar){
+    toggleBtn.addEventListener('click', function(){
+      sidebar.style.display = sidebar.style.display === 'none' ? '' : 'none';
+    });
+  }
+})();
+</script>
+{% endblock %}

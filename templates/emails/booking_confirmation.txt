@@ -1,0 +1,34 @@
+CineVerse – Booking Confirmed
+==============================
+
+Hi {{ user.first_name|default:user.username }},
+
+Your booking is confirmed! Here are your details:
+
+MOVIE DETAILS
+-------------
+Movie     : {{ movie.name }}
+Theater   : {{ theater.name }}
+Show Time : {{ theater.time|date:"D, d M Y" }} at {{ theater.time|date:"H:i" }} UTC
+Booked On : {{ booked_at|date:"d M Y, H:i" }} UTC
+
+YOUR SEATS
+----------
+{{ seat_numbers }}
+
+PAYMENT REFERENCE
+-----------------
+{{ payment_id }}
+Keep this reference for any support queries.
+
+WHAT TO BRING
+-------------
+- This confirmation (digital copy is fine)
+- A valid photo ID
+- Arrive 15 minutes before show time
+
+View your bookings: http://127.0.0.1:8080/profile/
+
+Need help? Email us at {{ support_email }}
+
+© 2026 CineVerse · Designed and Developed by Shruti Singh
